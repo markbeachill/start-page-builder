@@ -1,0 +1,19 @@
+name: Windows desktop
+on:
+  push:
+    branches: [main, windows-library-release]
+    paths: ['windows/**', 'docs/assets/**', 'docs/builder.html', 'docs/templates/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build desktop
+        if: hashFiles('windows/*.csproj') != ''
+        run: dotnet publish windows -c Release -r win-x64 --self-contained true -o package
