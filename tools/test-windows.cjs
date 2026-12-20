@@ -19,7 +19,14 @@ async function main(){
       return d.accept(d.type()==="prompt"?"Example.html":undefined);
     });
     page.setDefaultTimeout(10000);
-    const click=name=>page.getByRole("button",{name,exact:true}).click();
+    const ready=async()=>{
+      await page.locator('body[aria-busy="false"]').waitFor();
+      assert.deepEqual(errors,[]);
+    };
+    const click=async name=>{
+      await page.getByRole("button",{name,exact:true}).click();
+      await ready();
+    };
     await page.goto(url);
     await page.getByRole("heading",{name:"My Start Pages"}).waitFor();
     await click("+ New page");await click("Use template");
@@ -31,9 +38,9 @@ async function main(){
     await page.getByText("Saved • Example.html",{exact:true}).waitFor();
     await click("Resources");
     await page.getByRole("dialog").getByRole("button",{name:"Add",exact:true}).first().click();
-    await click("Undo");await click("Redo");await click("Save");
+    await ready();await click("Undo");await click("Redo");await click("Save");
     await page.waitForLoadState("networkidle");
-    await click("← My pages");await click("Edit");
+    await click("← My pages");await page.getByRole("heading",{name:"My Start Pages"}).waitFor();await click("Edit");
     assert.equal(await page.locator("#titleInput").inputValue(),"Test page");
     await click("← My pages");await click("Publish");
     await page.getByRole("button",{name:"Add location"}).waitFor();

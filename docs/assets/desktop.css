@@ -38,3 +38,7 @@
 .windows [data-mode=edit] .builder-editor{flex:1}
 @media(max-width:1100px){.windows .builder-page{height:auto}.desk-split{display:none}.windows .builder-editor{flex:none}.windows #status{max-width:none}}
 @media print{.windows .builder-toolbar,.windows .builder-editor,.windows .desk-split,.windows .builder-preview-wrapper h2{display:none!important}.windows .builder-preview-wrapper,.windows .builder-main,.windows .builder-page{display:block!important;overflow:visible!important;height:auto!important}}
+
+.windows body[aria-busy=true] button{pointer-events:none;opacity:.65}
+.windows body[aria-busy=true]{cursor:progress}
+.windows body[aria-busy=true] #status:before{content:"Working… ";font-weight:700}

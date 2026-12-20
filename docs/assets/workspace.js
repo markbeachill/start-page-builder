@@ -12,7 +12,11 @@ const Workspace = (()=>{
   const act=(fn)=>async()=>{
     if(busy)return;
     busy=true;
-    try{await fn()}catch(e){alert(e.message)}finally{busy=false}
+    if(desktop)document.body.setAttribute("aria-busy","true");
+    try{await fn()}catch(e){alert(e.message)}finally{
+      busy=false;
+      if(desktop)document.body.setAttribute("aria-busy","false");
+    }
   };
   function button(label,fn,parent,secondary=false){
     const b=document.createElement("button");

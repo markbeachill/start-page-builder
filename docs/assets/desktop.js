@@ -66,7 +66,7 @@ const Desktop=(()=>{
     }
     const m=current;
     if(dirty()||!m.file){
-      await persist(m,project);snapshot=JSON.stringify(m.data);track();
+      setStatus("Saving…");await persist(m,project);snapshot=JSON.stringify(m.data);track();
     }
     setStatus("Saved • "+m.data.filename);indicator();
     if(automatic&&m.auto)await publish(m);
