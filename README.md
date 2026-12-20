@@ -5,11 +5,11 @@
 
 A static GitHub Pages website for creating standalone personal browser start pages. The site lets people choose a jump-start template, customise sections and links in the browser, then export a self-contained HTML start page that can be used locally or published online.
 
-## Windows portable preview and shared library
+## Windows 2.0 and shared resources
 
-[Windows download and setup](https://markbeachill.github.io/start-page-builder/windows.html) · [Portable ZIP](docs/downloads/StartPageBuilder-win-x64.zip) · [Desktop guide](windows/README.md)
+[Windows download and setup](https://markbeachill.github.io/start-page-builder/windows.html) · [GitHub release](https://github.com/markbeachill/start-page-builder/releases/tag/v2.0.0) · [Desktop guide](windows/README.md)
 
-The web editor and Windows app use the same builder and tracked JSON library. The desktop app saves multiple projects and personal items and deploys generated HTML to remembered locations. Direct repository publishing is opt-in.
+The web editor and Windows app use the same builder and tracked JSON library. The Windows app opens My Start Pages. Your library is a folder of pages. Resources are reusable sections, links, themes and templates. Save writes the library HTML and editable settings. Publish updates other locations. Direct repository publishing is opt-in.
 
 After editing templates, run `node tools/build-library.js`, `node tools/test-workspace.js` and the usual example checks. Commit docs/library.json with the template edits. The installed app can download new content independently. Keep template codes stable. IDs default to section names and link labels within the parent. Set an explicit local id matching the previous slug before renaming a section or label. Give duplicate labels explicit distinct IDs before reordering them.
 

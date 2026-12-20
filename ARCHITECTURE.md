@@ -6,7 +6,7 @@ Personal Start Page Creator is a static GitHub Pages site. It is intentionally s
 
 The static site still works independently. The editor script is now docs/assets/builder-editor.js. docs/assets/workspace.js builds the template picker dynamically from docs/library.json, supplies reusable sections, links and palette choices, and preserves source IDs in saved projects. Standalone exports strip tracking and contain no deployment metadata. The catalogue generator merges featured starters with available public catalogue entries.
 
-The Windows companion in windows/StartPage.cs serves only bundled resources on a per-session loopback address. Its JSON endpoint checks origin and a launch token. Project files, personal records, the installed library, backups and private deployment records live under Documents / Start Page Builder. Library updates download JSON only. See windows/README.md for packaging, prerequisites and deployment constraints.
+The Windows companion in windows/StartPage.cs serves only bundled resources on a per-session loopback address. Its JSON endpoint checks origin and a launch token. The default library is Documents / Start Page Builder. Pages.cs writes standalone HTML at the library root and keeps metadata under .builder for new libraries. Portable-preview libraries retain their existing folders. Preferences remember the library and editor layout in LocalAppData. The Windows navigation and editor controls live in docs/assets/desktop.js. The package job checks the full save and preview flow in Edge with a temporary folder. Library updates download JSON only. See windows/README.md for packaging, prerequisites and deployment constraints.
 
 ## Publishing source
 

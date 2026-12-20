@@ -4,6 +4,13 @@ This file contains the stage-by-stage history for Personal Start Page Creator.
 
 The project uses informal stage numbers rather than packaged software releases. Keep the newest stage at the top.
 
+## Windows 2.0.0
+
+- Added a per-user installer built and tested in GitHub Actions.
+- Start in My Start Pages. Save local HTML and edit data together. Manage settings, publishing, backups and export from each page.
+- Added external browser preview, split and single-pane layouts, shortcuts, undo and redo. Retained the online editor.
+- Reusable templates, sections, links and themes are now called Resources.
+
 ## Windows portable preview
 
 - Added the shared dynamic library, personal collections, link review and project management.
