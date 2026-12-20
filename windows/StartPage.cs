@@ -14,7 +14,7 @@ using System.Reflection;
 using System.Threading;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 
-class StartPage {
+partial class StartPage {
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength=8000000 };
     static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
     static readonly Dictionary<string,byte[]> Site = new Dictionary<string,byte[]>();
@@ -34,7 +34,7 @@ class StartPage {
         catch(FileNotFoundException){return null;}
     }
     static void Write(string p,byte[] data,string expected){
-        string tmp=p+"."+NewId()+".tmp";
+        string tmp=Path.Combine(Path.GetDirectoryName(p),Path.GetRandomFileName());
         try{
             using(var s=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write)){s.Write(data,0,data.Length);s.Flush(true);}
             var old=Read(p);
@@ -129,7 +129,7 @@ class StartPage {
         string prior=Hash(old), next=Hash(data);
         if(prior==next){d["hash"]=next;return "Already identical";}
         string warning=prior!=Get(d,"hash")?"\nNew destination or external changes detected. Check before replacing.\n":"";
-        if(!Testing&&!Ask((rollback?"Restore previous version to ":"Deploy to ")+Label(d)+"?\n"+warning+
+        if(!Testing&&!Ask((rollback?"Restore previous version to ":"Publish to ")+Label(d)+"?\n"+warning+
            (git?"\nOnly use a trusted repository. Branch: "+Get(d,"branch"):"")+
            (remote||kind=="push"?"\nThis may publish your personal links publicly.":"")))throw new Exception("Cancelled");
         if(old!=null)File.WriteAllBytes(PathOf("Backups/"+prior+".bak"),old);
@@ -148,10 +148,12 @@ class StartPage {
         d["hash"]=next;
         if(old!=null)d["backup"]=prior;
         d["time"]=DateTime.Now.ToString("g");
-        return rollback?"Restored":"Deployed";
+        return rollback?"Restored":"Published";
     }
     static object Handle(Map m){
         string op=Get(m,"op"), id=Get(m,"id");
+        if(m.ContainsKey("folder")&&Get(m,"folder")!=Home)throw new Exception("Library changed. Reopen the application.");
+        if(new[]{"choose","preferences","loose","readHtml","preview","deleted"}.Contains(op))return LibraryAction(m,op);
         string library=PathOf("Library/catalog.json");
         if(op=="library")return Load(library);
         if(op=="update"){
@@ -173,12 +175,8 @@ class StartPage {
         }
         if(op=="folders"){Process.Start("explorer.exe","\""+Root+"\"");return true;}
         string project=PathOf("Projects/"+Id(id)+".json"), state=PathOf("Deployment/"+Id(id)+".json");
-        if(op=="save"){
-            var current=Load(project);
-            if(Get(current,"version")!=Get(m,"version"))throw new Exception("Project changed. Reopen it first.");
-            var version=NewId();
-            Save(project,new {id,version,updated=DateTime.Now.ToString("s"),data=m["data"]});return version;
-        }
+        if(op=="save")return StorePage(m,project);
+        if(new[]{"open","trash","history","revision","log"}.Contains(op))return PageAction(m,op,id,project);
         var targets=Load(state);
         if(op=="targets")return targets;
         if(op=="add"){
@@ -188,11 +186,13 @@ class StartPage {
                 dest["repo"]=Get(m,"repo");dest["path"]=Get(m,"path");dest["branch"]=Get(m,"branch");Api(dest);
             }else{
                 if(!new[]{"copy","commit","push"}.Contains(kind))throw new Exception("Invalid destination");
-                using(var dlg=new SaveFileDialog{Filter="Start page|*.html;*.htm",FileName="index.html",OverwritePrompt=false,RestoreDirectory=true,InitialDirectory=PathOf("Start Pages")}){
+                using(var dlg=new SaveFileDialog{Filter="Start page|*.html;*.htm",FileName="index.html",OverwritePrompt=false,RestoreDirectory=true,InitialDirectory=Home}){
                     using(var owner=new Form{TopMost=true,Opacity=0,ShowInTaskbar=false}){
                         owner.Show();
                         if(dlg.ShowDialog(owner)!=DialogResult.OK)return targets;
                     }
+                    if(String.Equals(Path.GetDirectoryName(dlg.FileName),Home,StringComparison.OrdinalIgnoreCase))
+                        throw new Exception("The library already contains your saved HTML. Pick a separate publish location.");
                     dest["path"]=dlg.FileName;
                     if(kind!="copy"){
                         if(!Ask("Use this trusted Git checkout? "+dlg.FileName))return targets;
@@ -205,6 +205,10 @@ class StartPage {
             targets[NewId()]=dest;Save(state,targets);return targets;
         }
         string key=Id(Get(m,"key"));
+        if(op=="toggle"){
+            var target=(Map)targets[key];target["disabled"]=!true.Equals(target.ContainsKey("disabled")?target["disabled"]:false);
+            Save(state,targets);return targets;
+        }
         if(op=="remove"){targets.Remove(key);Save(state,targets);return targets;}
         if(op!="deploy"&&op!="rollback")throw new Exception("Unknown action");
         var d=(Map)targets[key];
@@ -268,15 +272,19 @@ class StartPage {
             ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
             Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"Start Page Builder");
             Testing=args.Contains("--test");
-            if(Testing)Root=Path.Combine(Path.GetTempPath(),NewId());
-            foreach(var folder in new[]{"Projects","Backups","Library","My Library/Templates","My Library/Links","My Library/Sections","My Library/Themes","Start Pages","Deployment","Imports"})Directory.CreateDirectory(PathOf(folder));
+            if(Testing)Root=Path.Combine(Path.GetTempPath(),Path.GetRandomFileName());
+            var config=Testing?Root:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Start Page Builder");
+            Directory.CreateDirectory(config);
+            Preferences=Path.Combine(config,"preferences.json");
+            string selected=Get(Load(Preferences),"folder");
+            if(Directory.Exists(selected))Root=selected;
             using(var zip=new ZipArchive(Assembly.GetExecutingAssembly().GetManifestResourceStream("site.zip"))){
                 foreach(var entry in zip.Entries)using(var mem=new MemoryStream()){
                     using(var s=entry.Open())s.CopyTo(mem);
                     Site.Add(entry.FullName.Replace('\\','/'),mem.ToArray());
                 }
             }
-            if(!File.Exists(PathOf("Library/catalog.json")))File.WriteAllBytes(PathOf("Library/catalog.json"),Site["library.json"]);
+            Library(Root);
             {
                 var server=new TcpListener(IPAddress.Loopback,0);
                 server.Start();Origin="http://127.0.0.1:"+((IPEndPoint)server.LocalEndpoint).Port;
@@ -285,11 +293,11 @@ class StartPage {
                 var edge=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),@"Microsoft\Edge\Application\msedge.exe");
                 if(File.Exists(edge))Process.Start(edge,"--app="+url);else Process.Start(url);
                 var stop=new Thread(()=>{using(var f=new Form{Text="Start Page Builder",Width=396,Height=155,StartPosition=FormStartPosition.CenterScreen}){
-                    var btn=new Button{Text="Open editor",Dock=DockStyle.Bottom,Height=36};
+                    var btn=new Button{Text="Open My Start Pages",Dock=DockStyle.Bottom,Height=36};
                     btn.Click+=(s,e)=>Process.Start(url);
-                    f.Controls.Add(new Label{Text="Keep this window open while editing. Close it to stop the local app. Save projects before closing.",Dock=DockStyle.Fill,Padding=new Padding(12)});
+                    f.Controls.Add(new Label{Text="Keep this window open while editing. Close it to stop the local app. Save your pages before closing.",Dock=DockStyle.Fill,Padding=new Padding(12)});
                     f.Controls.Add(btn);Application.Run(f);
-                }server.Stop();});
+                }server.Stop();Cleanup();});
                 stop.SetApartmentState(ApartmentState.STA);stop.Start();
                 while(stop.IsAlive)try{Serve(server);}catch(SocketException){break;}catch(InvalidOperationException){break;}
             }
@@ -312,9 +320,16 @@ class StartPage {
             if(!w.UploadString(Origin+"/api","{\"op\":\"library\"}").Contains("typical-uk-user"))throw new Exception("Catalogue");
         }
         string id=NewId();
-        var model=new Map{{"id",id},{"op","save"},{"data",new {title="Sample"}}};
-        Handle(model);
+        var model=new Map{{"id",id},{"op","save"},{"html","<!DOCTYPE html><!--spb-menu-config-->"},{"data",new Map{{"title","Sample"},{"filename","Sample.html"}}}};
+        var first=(string)Handle(model);
+        model["version"]=first;model["html"]+="test";
+        model["version"]=Handle(model);
+        if(!File.ReadAllText(HtmlPath("Sample.html")).EndsWith("test"))throw new Exception("HTML");
+        model["op"]="preview";Handle(model);Cleanup();
+        model["op"]="revision";model["revision"]=first;
+        if(Get((Map)Handle(model),"version")!=first)throw new Exception("Revision");
         if(((Map[])Handle(new Map{{"op","list"}})).Length!=1)throw new Exception("Project");
+        model["op"]="trash";Handle(model);if(File.Exists(HtmlPath("Sample.html")))throw new Exception("Trash");
         var target=new Map{{"kind","copy"},{"path",p}};
         var content=Utf8.GetBytes("test spb-menu-config");
         Deploy(target,content,false);

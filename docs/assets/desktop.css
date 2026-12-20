@@ -1,0 +1,40 @@
+.windows body{background:#f4f7fa;color:#18394b}
+.windows [hidden],.windows .site-nav,.windows .builder-toolbar>:not(#workspaceActions):not(#status),.windows .builder-settings h1,.windows .builder-settings .field:has(#filenameInput),.windows .builder-settings .field:has(#descriptionInput),.windows .privacy{display:none!important}
+.windows .builder-page{height:100vh}
+.windows .builder-toolbar,.desk-top{background:#143349;color:white;padding:12px 3vw;display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.windows .builder-toolbar{padding:10px 14px}
+.windows #workspaceActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1 1 auto}
+.windows #editing{font-size:16px;max-width:25vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
+.windows #status{font-size:12px;max-width:260px}
+.windows #workspaceActions button,.desktop-home button,.windows #layoutMode{font:600 14px system-ui;border-radius:7px;cursor:pointer;padding:9px 14px;border:1px solid #006858;background:#006858;color:white}
+.desktop-home button.secondary,.windows #workspaceActions button.secondary,.windows #layoutMode{background:white;border:1px solid #c8d6df;color:#16445d}
+.desktop-home button:hover,.windows #workspaceActions button:hover{background:#235974;color:white}
+.desk-top strong{margin-right:auto;font-size:18px}
+.desktop-home{min-height:100vh;font:15px/1.5 system-ui}
+.desk-body{width:min(1140px,94vw);margin:42px auto}
+.desk-body h1{font-size:clamp(32px,4vw,44px);letter-spacing:-.04em;margin:0}
+.desk-body .intro{color:#4e6575;max-width:700px;font-size:16px;margin:6px 0 24px}
+.desk-line,.desk-page{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 0}
+.desk-line .folder{font:14px Consolas,monospace;overflow-wrap:anywhere;flex:1 1 250px}
+.desk-list{margin-top:16px;background:white;border:1px solid #dce5ea;border-radius:14px;padding:20px 24px;box-shadow:0 8px 22px #14334908}
+.desk-list h2{margin:6px 0 10px}
+.desk-page+.desk-page{border-top:1px solid #dce5ea}
+.desk-title{flex:1 1 225px;overflow-wrap:anywhere}
+.desk-title button.secondary{font-size:18px;border:0;padding:0;background:none;text-align:left}
+.desk-title button.secondary:hover{color:#006858;text-decoration:underline}
+.desk-title small{display:block;color:#516473;margin-top:4px}
+.state{background:#edf2f7;color:#425568;font-size:13px;padding:4px 9px;border-radius:6px;margin-right:12px}
+.state.waiting{background:#fff2ce;color:#7c4700}
+.state.ready{background:#dff4e9;color:#065943}
+.page-field{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:10px 22px}
+.page-field input:not([type=checkbox]){width:60%}
+.spb-manager .hint{margin:8px 22px;color:#536b77}
+.windows .builder-editor>details:first-child summary{padding:10px 0;cursor:pointer;font-size:16px;font-weight:600}
+.windows .builder-editor{min-width:0;max-width:none;flex:0 0 var(--editor-width);padding:14px}
+.windows .builder-preview-wrapper{min-width:0;flex:1}
+.desk-split{width:7px;cursor:col-resize;touch-action:none;background:#c4d4df}
+.desk-split:hover{background:#006858}
+.windows [data-mode=edit] .builder-preview-wrapper,.windows [data-mode=preview] .builder-editor,.windows [data-mode]:not([data-mode=split]) .desk-split{display:none}
+.windows [data-mode=edit] .builder-editor{flex:1}
+@media(max-width:1100px){.windows .builder-page{height:auto}.desk-split{display:none}.windows .builder-editor{flex:none}.windows #status{max-width:none}}
+@media print{.windows .builder-toolbar,.windows .builder-editor,.windows .desk-split,.windows .builder-preview-wrapper h2{display:none!important}.windows .builder-preview-wrapper,.windows .builder-main,.windows .builder-page{display:block!important;overflow:visible!important;height:auto!important}}

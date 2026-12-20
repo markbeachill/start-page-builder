@@ -2,12 +2,14 @@
 const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
 const library=JSON.parse(fs.readFileSync("docs/library.json"));
 const html=fs.readFileSync("docs/builder.html","utf8");
-const scripts=["start-page-renderer","builder-editor","workspace"].map(s=>fs.readFileSync("docs/assets/"+s+".js","utf8"));
+const scripts=["start-page-renderer","builder-editor","desktop","workspace"].map(s=>fs.readFileSync("docs/assets/"+s+".js","utf8"));
 class Element {
-  constructor(){this.children=[];this.style={};this.classList={toggle(){},add(){},remove(){}};this.dataset={};this.value=""}
+  constructor(){this.children=[];this.style={setProperty(){}};this.classList={toggle(){},add(){},remove(){}};this.dataset={};this.value=""}
   addEventListener(event,fn){this["on"+event]=fn}
   querySelectorAll(){return []}
   querySelector(){return new Element()}
+  before(){}
+  insertBefore(){}
   add(e){this.append(e)}
   setAttribute(){}
   focus(){}
@@ -19,21 +21,26 @@ class Element {
 async function test(desktop){
   const nodes={},calls=[],document=new Element();
   document.getElementById=k=>nodes[k]??=new Element();
-  document.createElement=()=>new Element();document.body=new Element();
+  document.createElement=()=>new Element();document.body=new Element();document.documentElement=new Element();
   const ctx=vm.createContext({console,document,structuredClone,crypto,URLSearchParams,Option:Element,
     location:{hostname:desktop?"127.0.0.1":"example.org",hash:desktop?"#"+"c".repeat(64):"",search:"?template=workplace"},
     localStorage:{getItem:()=>null,setItem(){}},requestAnimationFrame:fn=>fn(),setTimeout,
-    confirm:()=>true,alert:m=>{throw Error(m)},addEventListener(){},
+    prompt:()=> "Sample.html",confirm:()=>true,alert:m=>{throw Error(m)},addEventListener(){},
     fetch:async(url,options)=>{
       if(url==="library.json")return {json:async()=>library};
       const body=JSON.parse(options.body);calls.push(body);
-      return {ok:true,json:async()=>({value:({library,personal:[],targets:{},save:"saved"})[body.op]})};
+      return {ok:true,json:async()=>({value:({library,preferences:{folder:"Sample"},loose:[],list:[],personal:[],targets:{},save:"saved"})[body.op]})};
     }});
   ctx.window=ctx;
   for(const script of scripts)vm.runInContext(script,ctx);
   await new Promise(r=>setImmediate(r));
   const run=s=>vm.runInContext(s,ctx);
   assert.equal(run("Object.keys(templateFiles).length"),45,nodes.status?.textContent);
+  if(desktop){
+    assert.equal(calls.at(-1).op,"loose");
+    assert.ok(!nodes.preview?.innerHTML);
+    run("project=structuredClone(templateFiles.workplace);Desktop.imported()");
+  }
   assert.ok(nodes.preview.innerHTML.includes("spb-btn"),nodes.status.textContent);
   for(const t of library.items){
     nodes.templateSelect.value=t.code;await run("loadTemplate(false)");
@@ -45,10 +52,17 @@ async function test(desktop){
   assert.ok(run("project.sections[0].links[0].origin.id"));
   nodes.addSectionBtn.onclick();
   if(desktop){
-    await nodes.workspaceActions.children.find(b=>b.textContent==="Save project").onclick();
-    await nodes.workspaceActions.children.find(b=>b.textContent==="Deploy…").onclick();
+    const click=label=>nodes.workspaceActions.children.find(b=>b.textContent===label).onclick();
+    await click("Preview in browser");
+    assert.equal(calls.at(-1).op,"preview");
+    assert.ok(!calls.some(c=>c.op==="save"));
+    await click("Save");
+    assert.equal(calls.at(-1).op,"save");
+    assert.ok(calls.at(-1).html.includes("spb-menu-config"));
+    assert.ok(calls.at(-1).data.sections[0].origin);
+    await click("Save & publish");
     assert.equal(calls.at(-1).op,"targets");
-    assert.equal(calls.at(-1).id,calls.at(-2).id);
+    assert.equal(calls.at(-1).id,calls.find(c=>c.op==="save").id);
   }
   assert.ok(html.includes('id="workspaceActions"'));
   console.log(desktop?"Desktop":"Web","passed");

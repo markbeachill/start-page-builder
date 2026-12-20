@@ -1,0 +1,362 @@
+// Windows-only page manager. The hosted builder continues to use its own toolbar.
+const Desktop=(()=>{
+  let el,act,box,button,page,row,call,browse,uid,update;
+  let root,editor,prefs,items=[],current=null,snapshot="",undo=[],redo=[],last="",mode="split",width=48;
+  const copy=structuredClone;
+  const html=data=>StartPageRenderer.htmlFromProject(copy(data));
+  const dirty=()=>!!current&&(JSON.stringify(project)!==snapshot||current.auto!==current.savedAuto);
+  const identity=m=>({id:m.id,version:m.version});
+  const label=m=>m.data.title||m.data.filename;
+  const active=d=>!d.disabled;
+  const pending=(m,d)=>d.version!==m.version||d.result?.startsWith("Incomplete");
+  const make=(tag,parent,cls="",text="")=>{
+    const n=document.createElement(tag);n.className=cls;n.textContent=text;parent.append(n);return n;
+  };
+  function indicator(){
+    if(!current)return;
+    el("editing").textContent=(dirty()?"● ":"")+(project.title||"Untitled");
+    el("editing").title=dirty()?"Unsaved changes":"Saved";
+    document.title=el("editing").textContent+" · Start Page Builder";
+    el("undoPage").disabled=!undo.length;el("redoPage").disabled=!redo.length;
+  }
+  function track(){
+    if(!current)return;
+    const now=JSON.stringify(project);
+    if(now!==last){undo.push(last);if(undo.length>80)undo.shift();redo=[];last=now}
+    indicator();
+  }
+  function step(from,to){
+    if(!from.length)return;
+    to.push(last);last=from.pop();project=JSON.parse(last);renderAll();indicator();
+  }
+  function available(filename){
+    const names=items.map(m=>m.data.filename.toLowerCase()).concat((prefs.loose||[]).map(f=>f.toLowerCase()));
+    const base=(filename||"My page").replace(/[<>:"/\\|?*]/g,"-").replace(/\.html?$/i,"").trim()||"Page";
+    let f=base+".html",n=2;while(names.includes(f.toLowerCase()))f=base+" "+n++ +".html";
+    return f;
+  }
+  function edit(m,isNew=false){
+    box.close();current={...m,auto:!!m.auto,savedAuto:!!m.auto};
+    project=normaliseFriendlyProject(copy(m.data));
+    if(isNew)project.filename=available(project.filename);
+    undo=[];redo=[];root.hidden=true;editor.hidden=false;renderAll();
+    last=JSON.stringify(project);snapshot=isNew?"":last;
+    setStatus(isNew?"New page • save to add to your library":project.filename);indicator();
+  }
+  function create(data){
+    edit({id:uid(),version:"",data:copy(data),targets:{}},true);
+  }
+  function imported(){create(project)}
+  function duplicate(data){
+    const title=prompt("New page name",data.title+" copy");if(!title?.trim())return;
+    create({...copy(data),title:title.trim(),filename:available(title)});
+  }
+  async function persist(m,data){
+    const saved=copy(data);
+    const version=await call("save",{...identity(m),data:saved,html:html(saved),auto:!!m.auto});
+    Object.assign(m,{version,data:saved,file:saved.filename,savedAuto:m.auto});
+    return m;
+  }
+  async function save(automatic=true){
+    if(!current)return;
+    if(!current.version){
+      const f=prompt("Save in your library as",project.filename);
+      if(!f?.trim())throw Error("Page was not saved.");
+      project.filename=ensureHtmlFilename(f.trim());renderSettings();
+    }
+    const m=current;
+    if(dirty()||!m.file){
+      await persist(m,project);snapshot=JSON.stringify(m.data);track();
+    }
+    setStatus("Saved • "+m.data.filename);indicator();
+    if(automatic&&m.auto)await publish(m);
+    return m;
+  }
+  async function preview(data=project){await call("preview",{html:html(data)})}
+  function leave(){
+    if(!dirty())return home();
+    const bar=page("Save changes before leaving?");
+    row(project.title,"Discard leaves your last saved page and published copies unchanged.");
+    button("Save",async()=>{await save();await home()},bar);
+    button("Discard",home,bar,true);button("Cancel",()=>box.close(),bar,true);
+  }
+  function settings(m=current){
+    const inside=m===current,data=inside?project:m.data;
+    const bar=page("Page settings");
+    function field(name,value,type="text"){
+      const label=make("label",el("records"),"page-field",name);
+      const input=make("input",label);input.type=type;
+      if(type==="checkbox")input.checked=value;else input.value=value||"";
+      return input;
+    }
+    const title=field("Page name and browser title",data.title);
+    const filename=field("Library filename",data.filename);
+    const notes=field("Description",data.description);
+    const auto=field("Publish to enabled locations after saving",m.auto,"checkbox");
+    make("p",el("records"),"hint","You’ll still confirm changed files. Publishing locations are managed from My Start Pages.");
+    button(inside?"Apply":"Save settings",async()=>{
+      if(!title.value.trim()||!filename.value.trim())throw Error("Enter a page name and filename.");
+      const next={...data,title:title.value.trim(),filename:ensureHtmlFilename(filename.value.trim()),description:notes.value};
+      if(inside){m.auto=auto.checked;project=next;renderAll();track();box.close()}
+      else{const changed=await persist({...m,auto:auto.checked},next);if(changed.auto)await publish(changed);await home()}
+    },bar);
+    button("Cancel",()=>box.close(),bar,true);
+  }
+  async function history(m){
+    const bar=page("Page backups");
+    button("Back",()=>more(m),bar,true);
+    const versions=await call("history",identity(m));
+    if(!versions.length)row("No earlier saves","A backup is created when you change a saved page.");
+    for(const v of versions){
+      const r=row(v.updated.replace("T"," "),m.data.title);
+      button("Review in editor",async()=>{
+        const old=await call("revision",{id:m.id,revision:v.version});
+        edit(m);project=normaliseFriendlyProject(old.data);renderAll();track();
+        setStatus("Earlier version • save to restore, or discard to cancel");
+      },r);
+    }
+  }
+  function more(m){
+    const bar=page(label(m));
+    button("Rename / Settings",()=>settings(m),bar);
+    button("Publish locations",()=>locations(m),bar,true);
+    button("Duplicate",()=>duplicate(m.data),bar,true);
+    button("Backups",()=>history(m),bar,true);
+    button("Open folder",()=>call("folders"),bar,true);
+    const r=row("Export a copy","HTML opens in a browser. JSON retains editable settings and excluded links.");
+    button("HTML",()=>downloadBlob(html(m.data),m.data.filename,"text/html"),r);
+    button("JSON",()=>downloadBlob(JSON.stringify(m.data,null,2),m.data.filename.replace(/\.html?$/i,".json"),"application/json"),r,true);
+    button("Delete",async()=>{if(await call("trash",identity(m)))await home()},row("Move to Deleted","Published copies are kept."),true);
+  }
+  function newPage(){
+    const bar=page("New page");
+    button("Blank page",()=>create(templateFiles.blank),bar);
+    button("Import HTML",()=>{box.close();el("importHtmlInput").click()},bar,true);
+    button("Import JSON",()=>{box.close();el("importConfigInput").click()},bar,true);
+    const r=row("Start from a template","Choose a starting point, then make it your own.");
+    const choices=picker.cloneNode(true);choices.removeAttribute("id");r.append(choices);button("Use template",()=>create(templateFiles[choices.value]),r);
+    if(items.length){
+      const r=row("Copy a page","The copy starts without publish locations.");
+      const select=make("select",r);items.forEach((m,i)=>select.add(new Option(label(m),i)));
+      button("Copy",()=>duplicate(items[select.value].data),r,true);
+    }
+  }
+  async function send(m,keys,op="deploy"){
+    if(!keys.length)throw Error("Select an enabled location.");
+    const results=[];
+    for(const key of keys){
+      try{results.push(await call(op,{...identity(m),key,html:html(m.data)}))}
+      catch(e){results.push("Incomplete: "+e.message)}
+    }
+    return results;
+  }
+  async function publish(m){
+    const targets=await call("targets",{id:m.id});
+    const keys=Object.keys(targets).filter(k=>active(targets[k]));
+    if(!keys.length){await locations(m);return}
+    const results=await send(m,keys);
+    if(results.some(x=>x.startsWith("Incomplete")))return locations(m);
+    if(current)setStatus("Saved • "+results.join(" · "));else await home();
+  }
+  async function locations(m){
+    const targets=await call("targets",{id:m.id});
+    const bar=page("Publish • "+label(m));
+    const method=make("select",bar);
+    for(const [k,v] of Object.entries({copy:"File / OneDrive / network / USB",commit:"Local Git • commit",push:"Local Git • commit and push",github:"GitHub via gh"}))method.add(new Option(v,k));
+    button("Add location",async()=>{
+      const kind=method.value,params={kind,id:m.id};
+      if(kind==="github"){
+        params.repo=prompt("GitHub owner/repository (run gh auth login first)");if(!params.repo)return;
+        params.branch=prompt("Existing branch","main");if(!params.branch)return;
+        params.path=prompt("HTML path in repository","docs/index.html");if(!params.path)return;
+      }
+      await call("add",params);await locations(m);
+    },bar);
+    const checks=[];
+    if(!Object.keys(targets).length)row("Where should this page go?","Save already updates the copy in your library. Add other locations here. Nothing is sent until you publish.");
+    for(const [key,d] of Object.entries(targets)){
+      const r=row((d.repo?d.repo+" / ":"")+d.path,[d.kind,d.branch,d.result||"Never published",d.time,d.disabled?"Disabled":pending(m,d)?"Changes pending":"Current"].filter(Boolean).join(" • "));
+      const c=make("input",r);c.type="checkbox";c.checked=!d.disabled;c.disabled=!!d.disabled;c.value=key;c.setAttribute("aria-label",d.path);r.prepend(c);checks.push(c);
+      const action=async op=>{await call(op,{id:m.id,key});await locations(m)};
+      button(d.disabled?"Enable":"Disable",()=>action("toggle"),r,true);
+      if(d.backup)button("Undo",async()=>{await send(m,[key],"rollback");await locations(m)},r,true);
+      button("Forget",()=>confirm("Forget this location and leave the published file in place?")&&action("remove"),r,true);
+    }
+    if(checks.length){
+      button("Publish selected",async()=>{await send(m,checks.filter(c=>c.checked).map(c=>c.value));await locations(m)},bar);
+      button("History",async()=>{
+        const b=page("Publishing history");button("Back",()=>locations(m),b);
+        for(const l of await call("log",{id:m.id}))row(l.target,l.date+" • "+l.result);
+      },bar,true);
+    }
+    button("Done",()=>current?box.close():home(),bar,true);
+  }
+  let picker;
+  async function home(){
+    current=null;box.close();editor.hidden=true;root.hidden=false;document.title="My Start Pages";
+    root.replaceChildren();
+    const head=make("div",root,"desk-top");
+    make("strong",head,"","Start Page Builder");
+    button("Update resources",()=>update(false),head,true);
+    button("Help",help,head,true);
+    const body=make("div",root,"desk-body");
+    make("h1",body,"","My Start Pages");
+    make("p",body,"intro","Your library is the folder containing your start pages. Save updates your local page. Publish sends copies to other locations.");
+    const line=make("div",body,"desk-line");
+    make("span",line,"folder",prefs.folder);
+    button("Open folder",()=>call("folders"),line,true);
+    button("Change library",async()=>{if(await call("choose")){location.reload()}},line,true);
+    button("Deleted pages",()=>call("deleted"),line,true);
+    const tools=make("div",body,"desk-line");
+    button("+ New page",newPage,tools);
+    button("Import page",()=>{
+      const b=page("Import a page");
+      row("Choose a saved page","You can import an exported start page or a JSON configuration. Save it as a new page in this library.");
+      button("Choose HTML",()=>{box.close();el("importHtmlInput").click()},b);
+      button("Choose JSON",()=>{box.close();el("importConfigInput").click()},b,true);
+    },tools,true);
+    const list=make("div",body,"desk-list");
+    list.textContent="Reading pages…";
+    items=(await call("list")).sort((a,b)=>b.updated.localeCompare(a.updated));
+    prefs.loose=await call("loose");
+    for(const m of items)m.targets=await call("targets",{id:m.id});
+    list.replaceChildren();
+    if(!items.length){
+      make("h2",list,"","Create your first start page");
+      make("p",list,"intro","Start with a blank page, choose a template or import an existing page. Resources are reusable sections, links and themes you can add while editing.");
+      button("Choose a starting point",newPage,list);
+    }
+    const pendingPages=[];
+    for(const m of items){
+      const enabled=Object.values(m.targets).filter(active);
+      const needs=enabled.some(d=>pending(m,d));
+      if(needs)pendingPages.push(m);
+      const r=make("div",list,"desk-page");
+      const info=make("div",r,"desk-title");
+      const name=button(label(m),()=>edit(m),info,true);name.title="Edit this page";
+      make("small",info,"",(m.file||"Save to create HTML")+" · "+m.updated.replace("T"," ").slice(0,16));
+      const status=!enabled.length?"Not published":needs?"Changes to publish":"Up to date";
+      make("span",r,"state "+(needs?"waiting":enabled.length?"ready":""),status);
+      button("Edit",()=>edit(m),r);
+      button("Preview",()=>preview(m.data),r,true);
+      if(m.file)button("Open",()=>call("open",identity(m)),r,true);
+      button("Publish",()=>locations(m),r,true);
+      button("More…",()=>more(m),r,true);
+      r.ondblclick=e=>{if(e.target===r||e.target.tagName==="SMALL")edit(m)};
+    }
+    if(pendingPages.length)button("Publish changes ("+pendingPages.length+")",async()=>{
+      if(!confirm("Review changed locations for "+pendingPages.length+" pages?"))return;
+      const results=[];
+      for(const m of pendingPages){
+        const keys=Object.keys(m.targets).filter(k=>active(m.targets[k])&&pending(m,m.targets[k]));
+        results.push(...await send(m,keys));
+      }
+      await home();alert(results.join("\n"));
+    },tools,true);
+    if(prefs.loose.length){
+      make("h2",body,"","Other HTML files");
+      make("p",body,"intro","Import compatible start pages as editable copies. Originals stay untouched.");
+      for(const file of prefs.loose){
+        const r=make("div",body,"desk-line");make("span",r,"folder",file);
+        button("Import a copy",async()=>importHtmlStartPage(new File([await call("readHtml",{file})],file,{type:"text/html"})),r,true);
+      }
+    }
+  }
+  function help(){
+    page("Using Start Page Builder");
+    row("Library","A folder of your pages. Use Change library to open a different collection. The app remembers your last folder.");
+    row("Resources","Templates, sections, links and colours to reuse. In the editor, choose Resources to add items or save personal favourites.");
+    row("Save and publish","Save writes local HTML and editable data. Publish copies HTML only. Select More for settings, backups and export. Use a trusted Git checkout or authenticated GitHub CLI for repository publishing.");
+    row("Preview","F5 opens the current edit in your browser. Open uses the saved file. Temporary previews are removed when the launcher closes.");
+    row("Keyboard","Ctrl+S save · Ctrl+Shift+S save a copy · Ctrl+Z / Ctrl+Y undo / redo · Ctrl+F find · Ctrl+P print preview · Alt+Left return to pages · Esc close");
+  }
+  function moreEditor(){
+    const b=page("Page tools");
+    button("Page settings",()=>settings(),b);
+    button("Save a copy",saveCopy,b,true);
+    button("Restore last save",()=>{
+      if(current.version&&confirm("Discard all unsaved changes?"))edit({...current,auto:current.savedAuto});
+    },b,true).disabled=!current.version;
+    const r=row("Export a link list","Included links only");
+    for(const [v,t] of [["markdown","Markdown"],["text","Plain text"]])button(t,()=>{el("exportListType").value=v;el("exportListBtn").click()},r,true);
+    button("Keyboard shortcuts",help,b,true);
+  }
+  async function saveCopy(){
+    const title=prompt("Name for the new page",project.title+" copy");if(!title?.trim())return;
+    const data={...copy(project),title:title.trim(),filename:available(title)};
+    const m=await persist({id:uid(),version:"",auto:false},data);
+    edit(m);
+  }
+  function layout(value,persist=true){
+    mode=value;editor.dataset.mode=value;el("layoutMode").value=value;
+    editor.style.setProperty("--editor-width",width+"%");
+    if(persist)call("preferences",{view:mode,width}).catch(e=>setStatus(e.message));
+  }
+  function setup(){
+    picker=el("templateSelect");
+    const bar=el("workspaceActions");
+    button("← My pages",leave,bar,true);make("strong",bar,"","").id="editing";
+    button("Save",()=>save(),bar);
+    button("Save & publish",async()=>{const m=await save(false);await publish(m)},bar);
+    button("Preview in browser",()=>preview(),bar,true);
+    const select=make("select",bar);select.id="layoutMode";select.setAttribute("aria-label","View");
+    for(const [k,v] of [["split","Split view"],["edit","Editor only"],["preview","Preview only"]])select.add(new Option(v,k));
+    select.onchange=()=>layout(select.value);
+    button("More…",moreEditor,bar,true);
+    const settingsPanel=document.querySelector(".builder-settings");
+    const details=document.createElement("details");settingsPanel.before(details);
+    make("summary",details,"","Appearance");details.append(settingsPanel);
+    const actions=document.querySelector(".editor-actions");
+    const tools=document.createElement("div");tools.className="editor-actions";actions.before(tools);
+    button("Resources",browse,tools);
+    button("Import links",()=>{
+      const b=page("Import links");
+      row("Build from a list","This replaces the page contents. Use Undo to reverse the import.");
+      for(const [v,t] of [["markdown","Markdown"],["csv","CSV"],["text","Plain text"]])button(t,()=>{
+        box.close();el("importListType").value=v;el("importListInput").click();
+      },b,true);
+      button("Paste / AI",()=>{box.close();el("showPastePanelBtn").click()},b);
+    },tools,true);
+    button("Undo",()=>step(undo,redo),tools,true).id="undoPage";
+    button("Redo",()=>step(redo,undo),tools,true).id="redoPage";
+    const main=document.querySelector(".builder-main");
+    const divider=document.createElement("div");divider.className="desk-split";
+    main.insertBefore(divider,document.querySelector(".builder-preview-wrapper"));
+    divider.onpointerdown=e=>divider.setPointerCapture(e.pointerId);
+    divider.onpointermove=e=>{
+      if(!divider.hasPointerCapture(e.pointerId))return;
+      const b=main.getBoundingClientRect();
+      width=Math.min(75,Math.max(25,100*(e.clientX-b.left)/b.width));layout("split",false);
+    };
+    divider.onpointerup=()=>layout("split");
+    width=Number(prefs.width)||48;layout(prefs.view||"split",false);
+    window.addEventListener("beforeunload",e=>{if(dirty()){e.preventDefault();e.returnValue=""}});
+    window.addEventListener("keydown",e=>{
+      if(!current||box.open)return;
+      const key=e.key.toLowerCase();
+      const command=e.ctrlKey||e.metaKey;
+      let action;
+      if(key==="f5")action=()=>preview();
+      if(e.altKey&&key==="arrowleft")action=leave;
+      if(command&&key==="s")action=e.shiftKey?saveCopy:()=>save();
+      if(command&&key==="z")action=e.shiftKey?()=>step(redo,undo):()=>step(undo,redo);
+      if(command&&key==="y")action=()=>step(redo,undo);
+      if(command&&key==="f")action=()=>{
+        const q=prompt("Find a section or link");if(!q)return;
+        const result=[...el("sectionList").querySelectorAll("input[type=text],input[type=url]")].find(n=>n.value.toLowerCase().includes(q.toLowerCase()));
+        if(!result)return alert("No match");
+        if(mode==="preview")layout("split");
+        setEditorCollapsed(false);result.scrollIntoView({block:"center"});result.select();
+      };
+      if(command&&key==="p")action=()=>{window.print()};
+      if(action){e.preventDefault();act(action)()}
+    });
+  }
+  async function start(api){
+    ({el,act,box,button,page,row,call,browse,uid,update}=api);
+    root=make("main",document.body,"desktop-home");
+    editor=document.querySelector(".builder-page");editor.hidden=true;
+    prefs=await call("preferences");setup();await home();
+  }
+  return {start,track,save,imported};
+})();

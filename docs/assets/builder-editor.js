@@ -125,6 +125,7 @@ function updateRestoreButton(){
   if(btn) btn.hidden = !hasBrowserSave();
 }
 function saveToBrowser(){
+  if(Workspace.desktop){Workspace.track();return}
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(project)); updateRestoreButton(); }
   catch(err){ console.warn("Could not save locally", err); }
 }
@@ -521,7 +522,7 @@ function importJsonFile(file){
       const hasExplicitFilename = !!(parsed.filename || parsed.settings?.menuFilename);
       if(!hasExplicitFilename) imported.filename = deriveHtmlFilenameFromFile(file?.name || imported.filename);
       Workspace.detach(); project = imported;
-      saveToBrowser(); renderAll(); setStatus("Loaded menu config: " + (file?.name || project.filename));
+      Workspace.imported(); saveToBrowser(); renderAll(); setStatus("Loaded menu config: " + (file?.name || project.filename));
     }catch(err){ alert("Could not load menu config: " + err.message); }
   };
   reader.readAsText(file);
@@ -586,7 +587,7 @@ function importHtmlStartPage(file){
       if(embeddedProject){
         Workspace.detach(); project = normaliseFriendlyProject(embeddedProject);
         project.filename = ensureHtmlFilename(file?.name || project.filename || "start-page.html");
-        saveToBrowser(); renderAll(); setStatus("Loaded existing start page from embedded config: " + (file?.name || project.filename));
+        Workspace.imported(); saveToBrowser(); renderAll(); setStatus("Loaded existing start page from embedded config: " + (file?.name || project.filename));
         return;
       }
       const columns = Array.from(doc.querySelectorAll(".spb-col, .col"));
@@ -612,7 +613,7 @@ function importHtmlStartPage(file){
       });
       if(!sections.length) throw new Error("No sections or links were found in that start page.");
       Workspace.detach(); project = normaliseFriendlyProject({title:detectTitleFromHtml(doc), description:"Loaded from an existing start page.", filename:ensureHtmlFilename(file.name || "start-page.html"), columns:detectedColumns, colours:detectedColours, showTitle:detectedShowTitle, sections});
-      saveToBrowser(); renderAll(); setStatus("Loaded existing start page: " + (file?.name || project.filename));
+      Workspace.imported(); saveToBrowser(); renderAll(); setStatus("Loaded existing start page: " + (file?.name || project.filename));
     }catch(err){ alert("Could not load existing start page: " + err.message); }
   });
 }
@@ -769,12 +770,14 @@ function parsePlainTextMenu(text){
   return normaliseFriendlyProject(out);
 }
 function importProjectObject(obj, label, sourceFileName){
+  if(Workspace.desktop&&!confirm("Replace this page’s content with the imported list? You can undo this change."))return;
   const imported = normaliseFriendlyProject(obj);
   if(sourceFileName && isGenericFilename(project.filename) && isGenericFilename(imported.filename)){
     imported.filename = deriveHtmlFilenameFromFile(sourceFileName);
   }else if(sourceFileName && !isGenericFilename(project.filename) && isGenericFilename(imported.filename)){
     imported.filename = ensureHtmlFilename(project.filename);
   }
+  if(Workspace.desktop)imported.filename=project.filename;
   Workspace.detach(); project = imported;
   saveToBrowser(); renderAll(); setStatus("Imported " + label + (sourceFileName ? ": " + sourceFileName : "") + ".");
 }
