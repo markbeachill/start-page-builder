@@ -272,6 +272,9 @@ partial class StartPage {
             ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
             Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"Start Page Builder");
             Testing=args.Contains("--test");
+#if UI_TEST
+            Testing=true;
+#endif
             if(Testing)Root=Path.Combine(Path.GetTempPath(),Path.GetRandomFileName());
             var config=Testing?Root:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Start Page Builder");
             Directory.CreateDirectory(config);
@@ -290,6 +293,10 @@ partial class StartPage {
                 server.Start();Origin="http://127.0.0.1:"+((IPEndPoint)server.LocalEndpoint).Port;
                 if(args.Contains("--test")){Test(server);return;}
                 var url=Origin+"/builder.html#"+Key;
+#if UI_TEST
+                Console.WriteLine(url);
+                while(true)Serve(server);
+#else
                 var edge=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),@"Microsoft\Edge\Application\msedge.exe");
                 if(File.Exists(edge))Process.Start(edge,"--app="+url);else Process.Start(url);
                 var stop=new Thread(()=>{using(var f=new Form{Text="Start Page Builder",Width=396,Height=155,StartPosition=FormStartPosition.CenterScreen}){
@@ -300,8 +307,9 @@ partial class StartPage {
                 }server.Stop();Cleanup();});
                 stop.SetApartmentState(ApartmentState.STA);stop.Start();
                 while(stop.IsAlive)try{Serve(server);}catch(SocketException){break;}catch(InvalidOperationException){break;}
+#endif
             }
-        }catch(Exception e){if(args.Contains("--test")){Console.Error.WriteLine(e);Environment.ExitCode=1;return;}MessageBox.Show(e.Message,"Start Page Builder");}
+        }catch(Exception e){if(Testing){Console.Error.WriteLine(e);Environment.ExitCode=1;return;}MessageBox.Show(e.Message,"Start Page Builder");}
     }
     static void Test(TcpListener server){
         if(!Site.ContainsKey("assets/workspace.js"))throw new Exception("Missing workspace");

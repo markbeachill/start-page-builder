@@ -17,3 +17,10 @@ $test = Start-Process -FilePath "$build\StartPageBuilder.exe" -ArgumentList '--t
 if ($test.ExitCode) { throw 'Self-test failed' }
 Compress-Archive -Path "$build\StartPageBuilder.exe","$PWD\windows\README.md" -DestinationPath "$build\StartPageBuilder-win-x64.zip" -Force
 Get-FileHash "$build\StartPageBuilder-win-x64.zip"
+
+if ($env:SPB_BROWSER_TEST -eq '1') {
+  & $compiler /nologo /target:exe /define:UI_TEST /platform:x64 /out:build\UiTest.exe /resource:build\site.zip,site.zip /r:System.IO.Compression.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll windows\StartPage.cs windows\Pages.cs
+  if ($LASTEXITCODE) { throw 'Test application compilation failed' }
+  node tools/test-windows.cjs
+  if ($LASTEXITCODE) { throw 'Browser workflow failed' }
+}
