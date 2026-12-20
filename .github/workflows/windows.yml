@@ -1,4 +1,4 @@
-name: Windows desktop
+name: Windows installer
 on:
   push:
     branches: [main, windows-library-release]
@@ -14,18 +14,38 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate catalogue and code
+      - run: node tools/build-library.js --check
+      - run: node tools/test-workspace.js
+      - name: Ensure Inno Setup is installed
         run: |
-          node --check docs/assets/workspace.js
-          node --check docs/assets/builder-editor.js
-          node tools/build-library.js --check
-          node tools/test-workspace.js
-      - name: Compile and test
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Compile, test and package
         env:
           SPB_GIT_TEST: '1'
           SPB_PUSH_TEST: '1'
-        run: ./windows/build.ps1
+        run: ./windows/package.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: StartPageBuilder-win-x64
-          path: build/StartPageBuilder-win-x64.zip
+          name: windows-release
+          path: |
+            build/StartPageBuilder-Setup-*.exe
+            build/StartPageBuilder-win-x64.zip
+            build/SHA256SUMS.txt
+  release:
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+      - name: Publish versioned installer and portable ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          sha256sum -c SHA256SUMS.txt
+          gh release create v2.0.0 --target "$GITHUB_SHA" --title "Start Page Builder 2.0.0" --notes "Windows x64. Download Setup for a per-user installation or the portable ZIP. Unsigned build. Libraries are kept separately under Documents." StartPageBuilder-Setup-*.exe StartPageBuilder-win-x64.zip SHA256SUMS.txt
