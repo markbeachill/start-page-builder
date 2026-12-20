@@ -207,7 +207,7 @@ function renderClassicMenuBody(menu, settings, options = {}){
 `;
       }else{
         body += `
-    <a class="spb-btn ${classes.btn}" href="${escapeHtml(item.url || "#")}" target="_blank" rel="noopener noreferrer">
+    <a class="spb-btn ${classes.btn}" href="${escapeHtml(/^(?:https?:|mailto:|tel:|file:|#|\.{0,2}\/)/i.test(item.url||"") ? item.url : "#")}" target="_blank" rel="noopener noreferrer">
       ${escapeHtml(item.text || "")}
     </a>
 `;
@@ -323,11 +323,13 @@ function normaliseFriendlyProject(input){
   p.colours = cleanColourStyle(input.colours ?? input.colourStyle ?? input.settings?.colours ?? input.settings?.colourStyle ?? "primary");
   p.showTitle = cleanShowTitle(input.showTitle ?? input.settings?.showTitle ?? true);
   p.sections = (input.sections || []).map(section => ({
+    ...(section.origin ? {origin:section.origin} : {}),
     name: section.name || section.text || "Section",
     colour: cleanColour(section.colour || section.color || "blue"),
     included: section.included !== false,
     column: cleanSectionColumn(section.column ?? section.col ?? section.columnNumber, p.columns),
     links: (section.links || []).map(link => ({
+      ...(link.origin ? {origin:link.origin} : {}),
       label: link.label || link.text || "Link",
       url: link.url || "#",
       colour: cleanColour(link.colour || link.color || section.colour || section.color || "blue"),

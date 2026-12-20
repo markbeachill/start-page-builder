@@ -2,7 +2,7 @@ name: Windows desktop
 on:
   push:
     branches: [main, windows-library-release]
-    paths: ['windows/**', 'docs/assets/**', 'docs/builder.html', 'docs/templates/**', '.github/workflows/windows.yml']
+    paths: ['windows/**', 'docs/assets/**', 'docs/builder.html', 'docs/templates/**', 'docs/library.json', '.github/workflows/windows.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,9 +11,20 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-node@v4
         with:
-          dotnet-version: '8.0.x'
-      - name: Build desktop
-        if: hashFiles('windows/*.csproj') != ''
-        run: dotnet publish windows -c Release -r win-x64 --self-contained true -o package
+          node-version: 22
+      - name: Validate catalogue and code
+        run: |
+          node --check docs/assets/workspace.js
+          node --check docs/assets/builder-editor.js
+          node tools/build-library.js --check
+      - name: Compile and test
+        env:
+          SPB_GIT_TEST: '1'
+          SPB_PUSH_TEST: '1'
+        run: ./windows/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StartPageBuilder-win-x64
+          path: build/StartPageBuilder-win-x64.zip
