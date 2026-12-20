@@ -5,6 +5,14 @@
 
 A static GitHub Pages website for creating standalone personal browser start pages. The site lets people choose a jump-start template, customise sections and links in the browser, then export a self-contained HTML start page that can be used locally or published online.
 
+## Windows portable preview and shared library
+
+[Windows download and setup](https://markbeachill.github.io/start-page-builder/windows.html) · [Portable ZIP](docs/downloads/StartPageBuilder-win-x64.zip) · [Desktop guide](windows/README.md)
+
+The web editor and Windows app use the same builder and tracked JSON library. The desktop app saves multiple projects and personal items and deploys generated HTML to remembered locations. Direct repository publishing is opt-in.
+
+After editing templates, run `node tools/build-library.js`, `node tools/test-workspace.js` and the usual example checks. Commit docs/library.json with the template edits. The installed app can download new content independently. Keep template codes stable. IDs default to section names and link labels within the parent. Set an explicit local id matching the previous slug before renaming a section or label. Give duplicate labels explicit distinct IDs before reordering them.
+
 ## What it does
 
 - Builds personal start pages made from grouped link sections.
@@ -78,9 +86,13 @@ docs/
   github-pages.html       publishing guide
   about.html              about this tool
   help.html               help and notes
-  builder.html            browser-based builder app
+  builder.html            editor layout
+  windows.html            Windows download and setup
+  library.json            generated catalogue and content
 
   assets/
+    workspace.js          library, projects and deployment UI
+    builder-editor.js     shared menu editor
     site.css              public site styling
     start-page-renderer.js shared renderer/export logic
 

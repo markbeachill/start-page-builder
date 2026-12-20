@@ -4,6 +4,12 @@ This file contains the stage-by-stage history for Personal Start Page Creator.
 
 The project uses informal stage numbers rather than packaged software releases. Keep the newest stage at the top.
 
+## Windows portable preview
+
+- Added the shared dynamic library, personal collections, link review and project management.
+- Added opt-in file, Git checkout and GitHub deployment with confirmation, backups and logs.
+- Added offline Windows x64 packaging, self-tests and a download page.
+
 ## Stage 1.36 — manual GitHub Actions tooling
 
 Stage 1.36 adds simple manual GitHub Actions workflows for repository maintenance while leaving GitHub Pages publishing from `/docs` unchanged.

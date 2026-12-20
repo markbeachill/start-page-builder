@@ -2,6 +2,12 @@
 
 Personal Start Page Creator is a static GitHub Pages site. It is intentionally simple: plain HTML, CSS and JavaScript, with no backend and no build step.
 
+## Desktop and library update
+
+The static site still works independently. The editor script is now docs/assets/builder-editor.js. docs/assets/workspace.js builds the template picker dynamically from docs/library.json, supplies reusable sections, links and palette choices, and preserves source IDs in saved projects. Standalone exports strip tracking and contain no deployment metadata. The catalogue generator merges featured starters with available public catalogue entries.
+
+The Windows companion in windows/StartPage.cs serves only bundled resources on a per-session loopback address. Its JSON endpoint checks origin and a launch token. Project files, personal records, the installed library, backups and private deployment records live under Documents / Start Page Builder. Library updates download JSON only. See windows/README.md for packaging, prerequisites and deployment constraints.
+
 ## Publishing source
 
 The live project site is intended to publish from:
@@ -34,7 +40,7 @@ docs/assets/start-page-renderer.js   shared menu renderer/export module
 
 ## Builder app
 
-`docs/builder.html` is the main application. It contains the builder UI and editor/import logic. Shared project conversion, preview rendering and standalone export logic live in `docs/assets/start-page-renderer.js`.
+`docs/builder.html` is the main application. It contains the builder UI and loads the editor/import script. Shared project conversion, preview rendering and standalone export logic live in `docs/assets/start-page-renderer.js`.
 
 The builder handles:
 

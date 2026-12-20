@@ -25,6 +25,8 @@ jobs:
           node --check docs/assets/start-page-renderer.js
           node --check tools/generate-examples.js
           node --check tools/validate-templates.js
+          node tools/build-library.js --check
+          node tools/test-workspace.js
 
       - name: Check generated examples are up to date
         run: node tools/generate-examples.js --check

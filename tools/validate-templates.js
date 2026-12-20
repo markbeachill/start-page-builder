@@ -39,30 +39,6 @@ function findRepeated(values){
   });
   return [...repeats];
 }
-function extractBetween(text, startPattern, endPattern){
-  const start = text.search(startPattern);
-  if(start < 0) return "";
-  const tail = text.slice(start);
-  const end = tail.search(endPattern);
-  return end < 0 ? tail : tail.slice(0, end);
-}
-function extractBuilderTemplateOptions(builderHtml){
-  const select = extractBetween(builderHtml, /<select\s+id="templateSelect"[^>]*>/, /<\/select>/);
-  const values = [];
-  const re = /<option\s+value="([^"]+)"/g;
-  let match;
-  while((match = re.exec(select))) values.push(match[1]);
-  return values;
-}
-function extractBuilderTemplateMap(builderHtml){
-  const objectBlockMatch = builderHtml.match(/const\s+templateFiles\s*=\s*\{([\s\S]*?)\};/);
-  const map = new Map();
-  if(!objectBlockMatch) return map;
-  const re = /"([^"]+)"\s*:\s*"([^"]+)"/g;
-  let match;
-  while((match = re.exec(objectBlockMatch[1]))) map.set(match[1], match[2]);
-  return map;
-}
 function extractTemplatePageBuildCodes(html){
   const values = [];
   const re = /href="builder\.html\?template=([^"&#]+)"/g;
@@ -234,23 +210,15 @@ function main(){
   try{ builderHtml = readText(builderPath); }
   catch(error){ fail(`Could not read ${rel(builderPath)}: ${error.message}`); }
   if(builderHtml){
-    const dropdownValues = extractBuilderTemplateOptions(builderHtml);
-    const templateMap = extractBuilderTemplateMap(builderHtml);
-    if(!dropdownValues.length) fail("docs/builder.html: could not find template dropdown values");
-    if(!templateMap.size) fail("docs/builder.html: could not find templateFiles map");
-    dropdownValues.forEach(code => {
-      if(!templateMap.has(code)) fail(`docs/builder.html: dropdown option ${code} is missing from templateFiles map`);
-    });
-    [...templateMap.entries()].forEach(([code, templatePath]) => {
-      if(!dropdownValues.includes(code)) fail(`docs/builder.html: templateFiles entry ${code} is missing from dropdown`);
-      if(!exists(path.join(docsDir, templatePath))) fail(`docs/builder.html: templateFiles entry ${code} points to missing file ${templatePath}`);
-    });
-    catalog.filter(entry => entry.available === true).forEach(entry => {
-      if(!dropdownValues.includes(entry.code)) fail(`docs/builder.html: available catalogue template ${entry.code} is missing from dropdown`);
-      if(templateMap.get(entry.code) !== entry.template) fail(`docs/builder.html: templateFiles path for ${entry.code} does not match catalogue (${templateMap.get(entry.code)} vs ${entry.template})`);
-    });
+    const library=readJson(path.join(docsDir,"library.json"));
+    const codes=new Set(library.items.map(item=>item.code));
+    if(codes.size!==library.items.length)fail("Duplicate library codes");
+    if(!builderHtml.includes('id="templateSelect"')||!builderHtml.includes('assets/workspace.js'))fail("Missing dynamic template picker");
+    for(const entry of catalog.filter(t=>t.available)){
+      if(!codes.has(entry.code))fail("Missing library entry "+entry.code);
+    }
     validateLocalHrefTargets(builderPath);
-    note(`builder template options: ${dropdownValues.length}`);
+    note("builder template options: "+codes.size);
   }
 
   let templatesPageHtml = "";
@@ -316,7 +284,7 @@ function main(){
 
   notes.forEach(message => console.log(`✓ ${message}`));
   console.log("✓ catalogue/template/example consistency checked");
-  console.log("✓ builder dropdown and template map checked");
+  console.log("✓ dynamic builder library checked");
   console.log("✓ public template links checked");
   console.log("✓ generated examples are up to date");
   console.log("\nValidation passed.");
