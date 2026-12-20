@@ -66,7 +66,7 @@ htmlFromProject(projectJson)
 
 That helper normalises a template/project JSON object, converts it to the internal menu state, and returns a complete standalone HTML page. `tools/generate-examples.js` calls this function to generate public example pages.
 
-Keep renderer functions in this file when they affect exported output. Keep browser-only editor behaviour, downloads, drag/drop and local storage handling in `docs/builder.html`.
+Keep renderer functions in this file when they affect exported output. Keep browser-only editor behaviour, downloads, drag/drop and local storage handling in `docs/assets/builder-editor.js`.
 
 
 ## Maintainer tools
@@ -94,7 +94,7 @@ The public catalogue metadata lives in:
 docs/templates/catalog.json
 ```
 
-The builder has its own template file map and dropdown options in `docs/builder.html`. The public catalogue page has its own cards in `docs/templates.html`. These are still maintained manually, but `tools/validate-templates.js` checks that available catalogue entries also appear in the builder and public template-page links.
+The builder loads the generated library dynamically. Run `node tools/build-library.js` after editing template JSON or the catalogue. The public catalogue cards in `docs/templates.html` are maintained separately and checked by `tools/validate-templates.js`.
 
 ## Example pages
 
