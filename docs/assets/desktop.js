@@ -1,6 +1,6 @@
 // Windows-only page manager. The hosted builder continues to use its own toolbar.
 const Desktop=(()=>{
-  let el,act,box,button,page,row,call,browse,uid,update;
+  let el,act,box,button,page,row,call,browse,uid,update,resourceStatus,installResources,appUpdate=null;
   let root,editor,prefs,items=[],current=null,snapshot="",undo=[],redo=[],last="",mode="split",width=48;
   const copy=structuredClone;
   const html=data=>StartPageRenderer.htmlFromProject(copy(data));
@@ -229,8 +229,10 @@ const Desktop=(()=>{
     const head=make("div",root,"desk-top");
     make("strong",head,"","Start Page Builder");
     button("Link Manager",()=>LinkManager.show(),head,true);
-    button("Update resources",()=>update(false),head,true);
+    if(appUpdate)button("Update available",updates,head);
+    button("Check for updates",updates,head,true);
     button("Help",help,head,true);
+    button("About",about,head,true);
     const body=make("div",root,"desk-body");
     make("h1",body,"","My Start Pages");
     make("p",body,"intro","Your library is the folder containing your start pages. Save updates your local page. Publish sends copies to other locations.");
@@ -297,6 +299,57 @@ const Desktop=(()=>{
       }
     }
   }
+  const Website="https://markbeachill.github.io/start-page-builder/";
+  const newer=(a,b)=>String(a).localeCompare(String(b),"en",{numeric:true})>0;
+  function link(parent,text,href){
+    // External https links open in the default browser; the host blocks navigation away from the editor.
+    const a=make("a",parent,"",text);a.href=href;a.target="_blank";a.rel="noopener";return a;
+  }
+  // One quiet check per session so My Start Pages can show "Update available" without a prompt.
+  async function backgroundCheck(){
+    try{
+      const r=await call("release");
+      if(r&&newer(r.latest,r.version)){appUpdate=r;if(!current&&!box.open)home()}
+    }catch(e){}
+  }
+  async function about(){
+    const version=await call("version");
+    page("About Start Page Builder");
+    const r=row("Start Page Builder "+version,"Create personal browser start pages, keep them in a library folder and publish copies where you need them.");
+    const links=make("p",el("records"),"hint");
+    link(links,"Website",Website);links.append(" · ");
+    link(links,"Windows download",Website+"windows.html");links.append(" · ");
+    link(links,"Source and releases","https://github.com/markbeachill/start-page-builder");
+    button("Check for updates",updates,el("bar"));
+    return r;
+  }
+  async function updates(){
+    const bar=page("Updates");
+    make("p",el("records"),"hint","Checking…");
+    let app,res,appError="",resError="";
+    try{app=await call("release")}catch(e){appError=e.message}
+    try{res=await resourceStatus()}catch(e){resError=e.message}
+    el("records").replaceChildren();
+    if(app){
+      if(newer(app.latest,app.version)){
+        appUpdate=app;
+        const r=row("App: version "+app.latest+" is available","You have "+app.version+". Download and run the new Setup. Your pages stay in your library folder.");
+        link(r,"Download "+app.latest,Website+"windows.html");
+      }else row("App: up to date","You have the latest version, "+app.version+".");
+    }else row("App: couldn't check",appError||"No response from GitHub. Check your internet connection and try again.");
+    if(res){
+      if(res.newer){
+        row("Templates and links: new versions available","New or corrected starter templates, sections and links from the website. Your pages and personal resources are not changed.");
+        button("Install new templates and links",async()=>{
+          await installResources(res.next);
+          el("records").replaceChildren();
+          row("Templates and links: updated","Open Resources in the editor to use them. Choose Review link changes to see corrected links.");
+          bar.replaceChildren();button("Done",()=>box.close(),bar);
+        },bar);
+      }else row("Templates and links: up to date","The starter templates, sections and links match the website.");
+    }else row("Templates and links: couldn't check",resError||"No response from the website. Check your internet connection and try again.");
+    button("Done",()=>box.close(),bar,true);
+  }
   function help(){
     page("Using Start Page Builder");
     row("Library","A folder of your pages. Use Change library to open a different collection. The app remembers your last folder.");
@@ -304,6 +357,7 @@ const Desktop=(()=>{
     row("Save and publish","Save writes local HTML and editable data. Publish copies HTML only. Select More for settings, backups and export. Use a trusted Git checkout or authenticated GitHub CLI for repository publishing.");
     row("Preview","F5 opens the current edit in your browser. Open uses the saved file. Temporary previews are removed when you close the app.");
     row("Link Manager","Check public web links, filter results, export reports and correct selected occurrences. Changes to saved pages are backed up and never published automatically. Editor checks include unsaved edits.");
+    row("Updates","Check for updates looks for a newer version of the app and for new or corrected starter templates and links. My Start Pages shows Update available when a new app version is out.");
     row("Keyboard","Ctrl+S save · Ctrl+Shift+S save a copy · Ctrl+Z / Ctrl+Y undo / redo · Ctrl+F find · Ctrl+P print preview · Alt+Left return to pages · Esc close");
   }
   function moreEditor(){
@@ -391,13 +445,14 @@ const Desktop=(()=>{
     });
   }
   async function start(api){
-    ({el,act,box,button,page,row,call,browse,uid,update}=api);
+    ({el,act,box,button,page,row,call,browse,uid,update,resourceStatus,installResources}=api);
     root=make("main",document.body,"desktop-home");
     editor=document.querySelector(".builder-page");editor.hidden=true;
     prefs=await call("preferences");setup();
     await LinkManager.init({call,persist,home,pages:()=>items,atHome:()=>!current&&!box.open,resources:api.resources,
       edit:data=>{project=data;renderAll();track();setStatus("Links changed • save when ready")}});
     await home();
+    backgroundCheck();
   }
-  return {start,track,save,imported,dirty};
+  return {start,track,save,imported,dirty,updates};
 })();

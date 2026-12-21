@@ -1,6 +1,10 @@
 name: Validate site
 
 on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +29,7 @@ jobs:
           node --check docs/assets/start-page-renderer.js
           node --check tools/generate-examples.js
           node --check tools/validate-templates.js
+          for f in docs/assets/*.js tools/*.js tools/*.cjs; do node --check "$f"; done
           node tools/build-library.js --check
           node tools/test-workspace.js
 

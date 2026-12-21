@@ -174,6 +174,19 @@ partial class StartPage {
                 return data;
             }
         }
+        if(op=="release"){
+            // Latest published app release. Drafts and pre-releases are excluded by this endpoint.
+            using(var web=new WebClient()){
+                web.Encoding=Utf8;
+                web.Headers[HttpRequestHeader.UserAgent]="StartPageBuilder/"+Version;
+                web.Headers[HttpRequestHeader.Accept]="application/vnd.github+json";
+                var data=Json.Deserialize<Map>(web.DownloadString("https://api.github.com/repos/"+Repository+"/releases/latest"));
+                string tag=Get(data,"tag_name");
+                if(!System.Text.RegularExpressions.Regex.IsMatch(tag,@"^v\d+\.\d+\.\d+$"))throw new Exception("Unexpected release "+tag);
+                return new Map{{"version",Version},{"latest",tag.Substring(1)}};
+            }
+        }
+        if(op=="version")return Version;
         if(op=="install"){Save(library,m["data"]);return true;}
         if(op=="list")return Directory.GetFiles(PathOf("Projects"),"*.json").Select(p=>Load(p)).ToArray();
         if(op=="personal")return Directory.GetFiles(PathOf("My Library"),"*.json",SearchOption.AllDirectories).Select(p=>Load(p)).ToArray();
