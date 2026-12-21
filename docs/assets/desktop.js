@@ -92,7 +92,7 @@ const Desktop=(()=>{
     const filename=field("Library filename",data.filename);
     const notes=field("Description",data.description);
     const auto=field("Publish to enabled locations after saving",m.auto,"checkbox");
-    make("p",el("records"),"hint","You’ll still confirm changed files. Publishing locations are managed from My Start Pages.");
+    make("p",el("records"),"hint","File copies update the exact confirmed path. External changes prompt again. Manage publish locations from My Start Pages.");
     button(inside?"Apply":"Save settings",async()=>{
       if(!title.value.trim()||!filename.value.trim())throw Error("Enter a page name and filename.");
       const next={...data,title:title.value.trim(),filename:ensureHtmlFilename(filename.value.trim()),description:notes.value};
@@ -314,7 +314,8 @@ const Desktop=(()=>{
   }
   async function saveCopy(){
     const title=prompt("Name for the new page",project.title+" copy");if(!title?.trim())return;
-    const data={...copy(project),title:title.trim(),filename:available(title)};
+    const filename=prompt("Filename for this copy",available(title));if(!filename?.trim())return;
+    const data={...copy(project),title:title.trim(),filename:ensureHtmlFilename(filename.trim())};
     const m=await persist({id:uid(),version:"",auto:false},data);
     edit(m);
   }
