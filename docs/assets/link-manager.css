@@ -24,3 +24,8 @@
 #lm-progress{color:#025945}
 .lm progress{accent-color:#006858;flex:1}
 .desktop-home button.lm-badge{font-size:13px;padding:4px 0;color:#006858;border:0;background:none;text-decoration:underline}
+
+.lm a.lm-url{display:block;text-decoration:underline;text-underline-offset:3px;color:#075d91}
+.lm a.lm-url:hover,.lm a.lm-url:focus-visible{color:#044067;background:#e5f3fc}
+.lm button.lm-remove{color:#952b22;border-color:#dbb2af}
+.lm button.lm-remove:hover{background:#fff0ed}

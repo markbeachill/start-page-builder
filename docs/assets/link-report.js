@@ -22,9 +22,46 @@ const LinkReport=(()=>{
     });
     return [...map.values()];
   }
-  function record(old,result){
+  function inspect(old,raw){
+    const {render,renderError,...r}=raw;
+    const previous=old?.baseline||"";
+    if(!render&&!renderError){
+      if(!old?.deepAt)return r;
+      Object.assign(r,{baseline:previous,deepAt:old.deepAt,title:old.title,heading:old.heading,evidence:old.evidence,warning:old.warning});
+      if(old.warning&&successful.includes(r.status))r.status=old.warning;
+      return r;
+    }
+    let page={};
+    try{page=JSON.parse(render)||{}}catch{}
+    const clean=s=>typeof s==="string"?s.trim().slice(0,180):"";
+    const title=clean(page.title),heading=clean(page.heading);
+    const fields=[heading,title,clean(page.message)].filter(Boolean);
+    const find=re=>fields.find(s=>re.test(s));
+    const words=s=>new Set(s.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]);
+    const before=words(previous),after=words(title);
+    const common=[...before].filter(w=>after.has(w)).length;
+    let from,to;
+    try{from=new URL(r.url);to=new URL(r.final)}catch{return {...r,status:"Review",deepAt:r.checkedAt,warning:"Review",evidence:"Address could not be compared"}}
+    const missing=find(/^(?:error\s*)?(?:404|410|not found|page (?:not found|missing|unavailable)|we (?:can['’]t|couldn['’]t) find (?:this|that) page|the requested page could not be found|(?:this )?(?:page|resource|article|content|product|video) (?:has been (?:removed|deleted)|is no longer available))\b/i);
+    const login=find(/^(?:(?:please )?(?:log[ -]?in|sign[ -]?in)|authentication required|members only)\b/i);
+    const restricted=find(/^(?:access denied|forbidden|verify (?:that )?you are human|just a moment|checking your browser|security check)\b/i);
+    let warning="",evidence="";
+    if(missing){warning="Possible missing page";evidence=missing}
+    else if(login||page.password){warning="Possible login";evidence=login||"Visible password field"}
+    else if(restricted){warning="Access check";evidence=restricted}
+    else if(from.pathname!=="/"&&/^\/(?:index\.html?)?$/i.test(to.pathname)&&!to.search){warning="Homepage redirect";evidence=to.origin+to.pathname}
+    else if(renderError||page.empty||page.partial||!render){
+      warning="Incomplete check";evidence=renderError||(page.partial?"Some requests were blocked or incomplete":"No readable content");
+    }else if(before.size&&after.size&&2*common/(before.size+after.size)<0.5){
+      warning="Title changed";evidence=previous+" → "+title;
+    }
+    return {...r,status:warning||r.status,deepAt:r.checkedAt,title,heading,warning,evidence,
+      baseline:warning?previous:(title||previous)};
+  }
+  function record(old,raw){
+    const result=inspect(old,raw);
     const ok=successful.includes(result.status);
-    const failures=ok?0:skipped.includes(result.status)?old?.failures||0:(old?.failures||0)+1;
+    const failures=ok?0:result.warning===result.status||skipped.includes(result.status)?old?.failures||0:(old?.failures||0)+1;
     return {...result,failures,lastSuccess:ok?result.checkedAt:old?.lastSuccess,
       firstFailure:failures?old?.firstFailure||result.checkedAt:null,
       history:[...(old?.history||[]),[result.checkedAt,result.status,result.code,result.ms]].slice(-10)};
@@ -32,6 +69,7 @@ const LinkReport=(()=>{
   function rows(items){
     return items.map(({url,uses,result:r})=>({
       url,status:r?.status||"Unchecked",http:r?.code||"",final:r?.final||"",milliseconds:r?.ms??"",
+      deepChecked:r?.deepAt||"",title:r?.title||"",heading:r?.heading||"",evidence:r?.evidence||"",
       checked:r?.checkedAt||"",lastSuccess:r?.lastSuccess||"",firstFailure:r?.firstFailure||"",
       failures:r?.failures||0,occurrences:uses.length,locations:uses.map(u=>
         [u.page.data.title,u.page.data.filename,u.section,u.label,u.excluded?"excluded":""].filter(Boolean).join(" / ")).join(" | ")
@@ -53,15 +91,16 @@ const LinkReport=(()=>{
       '<input id="search" placeholder="Find a page or address" aria-label="Search"><select id="status" aria-label="Filter"><option value="">All results</option>'+
       [...new Set(data.map(r=>r.status))].sort().map(s=>'<option>'+esc(s)+'</option>').join("")+'</select>'+
       '<table><thead><tr><th>Result</th><th>Address and destination</th><th>Locations</th><th>Checked (UTC)</th></tr></thead><tbody>'+
-      data.map(r=>'<tr data-status="'+esc(r.status)+'"><td>'+esc(r.status)+' '+esc(r.http)+'<small>'+(r.milliseconds!==""?r.milliseconds+' ms':'')+'</small></td><td>'+link(r.url)+(r.final&&r.final!==r.url?'<br>→ '+link(r.final):'')+'</td><td><details><summary>'+r.occurrences+' uses</summary>'+esc(r.locations)+'</details></td><td>'+esc(r.checked)+'<small>Failures in a row '+r.failures+'</small></td></tr>').join("")+
+      data.map(r=>'<tr data-status="'+esc(r.status)+'"><td>'+esc(r.status)+' '+esc(r.http)+'<small>'+(r.milliseconds!==""?r.milliseconds+' ms':'')+'</small><small>'+esc(r.evidence)+'</small></td><td>'+link(r.url)+(r.final&&r.final!==r.url?'<br>→ '+link(r.final):'')+'</td><td><details><summary>'+r.occurrences+' uses</summary>'+esc(r.locations)+'</details></td><td>'+esc(r.checked)+(r.deepChecked?'<small>Deep Check '+esc(r.deepChecked)+' · '+esc(r.title)+' · '+esc(r.heading)+'</small>':'')+'<small>Failures in a row '+r.failures+'</small></td></tr>').join("")+
       '</tbody></table><script>const q=document.querySelector("#search"),s=document.querySelector("#status"),b=document.querySelector("tbody");function filter(){for(const r of b.rows)r.hidden=(s.value&&r.dataset.status!==s.value)||!r.textContent.toLowerCase().includes(q.value.toLowerCase())}q.oninput=s.onchange=filter;document.querySelectorAll("th").forEach((t,i)=>{let dir=1;t.onclick=()=>{b.append(...Array.from(b.rows).sort((x,y)=>dir*x.cells[i].textContent.localeCompare(y.cells[i].textContent,undefined,{numeric:true})));dir=-dir}})</script></html>';
   }
   function update(data,uses,from,to){
     const copy=structuredClone(data);
-    for(const u of uses){
+    for(const u of [...uses].sort((a,b)=>b.li-a.li)){
       const link=copy.sections[u.si]?.links[u.li];
       if(!link||link.url!==from)throw Error("Page changed. Reopen Link Manager.");
-      link.url=to;
+      if(to===null)copy.sections[u.si].links.splice(u.li,1);
+      else link.url=to;
     }
     return copy;
   }

@@ -51,10 +51,14 @@ const LinkManager=(()=>{
     options.forEach(([v,t])=>s.add(new Option(t,v)));s.value=value;s.onchange=()=>fn(s.value);return s;
   }
   function bar(parent){return node(parent,"div","","lm-bar")}
-  function address(parent,url){
-    node(parent,"div",url||"(empty address)","lm-url");
-    if(/^https?:\/\//i.test(url)&&!/^https?:\/\/[^/]*@/i.test(url))
-      btn(parent,"Open in browser",()=>window.open(url,"_blank","noopener,noreferrer"));
+  function address(parent,url,compact=false){
+    let target;
+    try{target=new URL(url)}catch{}
+    const web=target&&/^https?:$/.test(target.protocol)&&!target.username&&!target.password;
+    const el=node(parent,web?"a":"div",url||"(empty address)","lm-url");
+    if(!web)return;
+    el.href=target.href;el.target="_blank";el.rel="noopener noreferrer";el.title="Open in browser";
+    if(!compact)btn(parent,"Open in browser",()=>el.click());
   }
   function shell(title,sub=false){
     modal.replaceChildren();
@@ -70,21 +74,21 @@ const LinkManager=(()=>{
     if(!$("lm-progress"))return;
     const p=$("lm-progress");p.replaceChildren();
     if(job){
-      node(p,"span","Checking "+job.count+" of "+job.total);
+      node(p,"span",(job.deep?"Deep Check · ":"Checking ")+job.count+" of "+job.total);
       const meter=node(p,"progress");meter.max=Math.max(1,job.total);meter.value=job.count;
       btn(p,job.stopped?"Stopping…":"Stop",async()=>{job.stopped=true;await api.call("linksStop")});
     }else node(p,"span",notice);
   }
-  async function check(urls,scheduled=false){
+  async function check(urls,scheduled=false,deep=false){
     if(job)throw Error("A check is already running.");
     const unique=[...new Set(urls)].filter(u=>!ignoreKey(u)&&!localOnly.has(u));
     localOnly.clear();
     if(!unique.length){notice="No eligible links selected.";progress();return}
-    if(!scheduled&&!confirm("Check "+unique.length+" addresses? This contacts public websites directly from this PC. Addresses can appear in local process logs. Exclude confidential links first. Pages will not be changed."))return;
-    const run=job={count:0,total:unique.length,stopped:false};
+    if(!scheduled&&!confirm((deep?"Deep Check "+unique.length+" addresses? This runs page scripts in a separate private browser and saves titles and headings locally. It can take several seconds per link.":"Check "+unique.length+" addresses?")+" This contacts public websites directly from this PC. Addresses can appear in local process logs. Exclude confidential links first. Pages will not be changed."))return;
+    const run=job={deep,count:0,total:unique.length,stopped:false};
     notice="";progress();
     try{
-      await api.call("linksStart",{urls:unique,seconds:prefs.seconds||10,retry:prefs.retry!==false});
+      await api.call("linksStart",{deep,urls:unique,seconds:prefs.seconds||10,retry:prefs.retry!==false});
       while(true){
         const {done,rows}=await api.call("linksPoll");
         for(const r of rows){
@@ -119,13 +123,18 @@ const LinkManager=(()=>{
     for(const x of shown.slice(0,limit)){
       const r=node(out,"div","","lm-row"),label=node(r,"div");
       node(label,"strong",x.uses[0].label);
-      node(label,"div",x.url,"lm-url");
+      address(label,x.url,true);
       node(label,"small",x.uses.length+" uses • "+x.uses[0].page.data.title+" / "+x.uses[0].section);
       const side=node(r,"div"),res=x.result;
       const tag=node(side,"strong",status(res)+(res?.code?" · "+res.code:""));tag.dataset.group=R.group(res?.status);
       node(side,"small",res?.checkedAt?date(res.checkedAt):"");
+      if(res?.deepAt)node(side,"small","Deep Check · "+date(res.deepAt));
+      if(res?.evidence)node(label,"small",res.evidence);
       btn(r,"Details",()=>detail(x));
-      if(scope!=="resources")btn(r,res?.status==="Moved"?"Review move":"Replace",()=>replace(x));
+      if(scope!=="resources"){
+        btn(r,res?.status==="Moved"?"Review move":"Replace",()=>replace(x));
+        btn(r,"Remove",()=>remove(x)).classList.add("lm-remove");
+      }
     }
     if(shown.length>limit)btn(out,"Show more",()=>{limit+=60;draw()});
   }
@@ -148,6 +157,7 @@ const LinkManager=(()=>{
     const filters=bar(main),field=node(filters,"input");field.type="search";field.placeholder="Find a URL, page, section or label";field.value=search;
     field.oninput=()=>{search=field.value;limit=60;draw()};
     btn(filters,"Recheck visible results",()=>{check(items().filter(matches).map(x=>x.url)).catch(e=>alert(e.message))});
+    btn(filters,"Deep Check results",()=>check(items().filter(matches).map(x=>x.url),false,true)).title="Inspect the rendered content of all matching pages, including results below Show more";
     const type=menu(filters,"Report format",["html","csv","json"].map(t=>[t,t.toUpperCase()]),"html",()=>{});
     btn(filters,"Export results",async()=>{
       const shown=items().filter(matches);
@@ -169,21 +179,35 @@ const LinkManager=(()=>{
     view="detail";
     const main=shell("Link details",true),url=x.url,r=cache.get(url);
     address(main,url);
+    bar(main).id="lm-progress";progress();
     if(r){
       node(main,"h3",r.status+" • "+(r.code||"No HTTP reply")+" • "+r.ms+" ms");
+      if(r.deepAt){
+        node(main,"strong","Deep Check · "+date(r.deepAt));
+        if(r.title)node(main,"div","Title · "+r.title);
+        if(r.heading)node(main,"div","Heading · "+r.heading);
+        node(main,"p",r.evidence||"No warning signs detected in the rendered content.");
+      }
       if(r.final!==url){node(main,"strong","Final address");address(main,r.final)}
       if(r.route?.length>2)node(main,"p",r.route.join(" → "));
       node(main,"p","Last success "+date(r.lastSuccess)+" · Consecutive failures "+r.failures+(r.firstFailure?" · First failure "+date(r.firstFailure):""));
     }
     const actions=bar(main);
     if(scope!=="resources")btn(actions,"Replace URL",()=>replace(x),true);
+    if(scope!=="resources")btn(actions,"Remove",()=>remove(x)).classList.add("lm-remove");
     if(ignoreKey(url)||localOnly.has(url))btn(actions,"Stop ignoring",async()=>{
       const k=ignoreKey(url);
       if(k?.startsWith("host:")&&!confirm("Resume checks for the whole domain?"))return;
       if(k)ignored.delete(k);localOnly.delete(url);await store();list();
     });
     else{
-      btn(actions,"Retry",async()=>{await check([url]);detail(x)});
+      const recheck=async deep=>{
+        const current=actions;
+        await check([url],false,deep);
+        if(modal.open&&current.isConnected)detail({...x,result:cache.get(url)});
+      };
+      btn(actions,"Retry",()=>recheck(false));
+      btn(actions,"Deep Check",()=>recheck(true));
       const choice=menu(actions,"Ignore duration",[["once","Next run"],["month","30 days"],["always","Always"],["domain","Entire hostname"]],"once",()=>{});
       btn(actions,"Ignore",async()=>{
         const v=choice.value;
@@ -222,6 +246,18 @@ const LinkManager=(()=>{
       if(field.value.trim()===url)feedback.textContent=old===cache.get(url)?"Not checked":status(cache.get(url));
     });
     node(main,"p","Choose individual links to update. Labels, colours and layout stay unchanged. Nothing will be published.");
+    occurrences(main,x,candidate);
+  }
+  function remove(x){
+    if(scope==="resources")return;
+    view="remove";
+    const main=shell("Remove resource",true);
+    address(main,x.url);
+    node(main,"p","Choose which links to remove. Other copies, official resources and published files will stay unchanged.");
+    occurrences(main,x,null);
+  }
+  function occurrences(main,x,candidate){
+    const removing=candidate===null;
     const selected=new Set(),checks=[];
     const controls=bar(main);
     btn(controls,"Select all",()=>checks.forEach(c=>{c.checked=true;c.onchange()}));
@@ -229,11 +265,13 @@ const LinkManager=(()=>{
       const line=panel(main);
       checks.push(tick(line,u.page.data.title+" / "+u.section+" / "+u.label+(u.excluded?" • excluded":""),false,on=>on?selected.add(u):selected.delete(u)));
     }
-    btn(controls,"Apply selected",async()=>{
-      const url=candidate();
+    if(removing&&checks.length===1){checks[0].checked=true;checks[0].onchange()}
+    btn(controls,removing?"Remove selected":"Apply selected",async()=>{
+      const url=removing?null:candidate();
       if(!selected.size)throw Error("Select the occurrences you want to change.");
       const affected=[...new Set([...selected].map(u=>u.page))];
-      if(!confirm("Replace "+selected.size+" links on "+affected.length+" pages?\n\n"+x.url+"\n→ "+url+"\n\nNo copies will be published."))return;
+      const summary=(removing?"Remove ":"Replace ")+selected.size+" link(s) on "+affected.length+" page(s)?";
+      if(!confirm(summary+"\n\n"+x.url+(removing?"":"\n→ "+url)+"\n\nNo copies will be published."))return;
       const errors=[];
       const saved=[];
       for(const p of affected){

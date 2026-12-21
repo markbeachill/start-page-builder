@@ -265,17 +265,18 @@ const Desktop=(()=>{
       if(needs)pendingPages.push(m);
       const r=make("div",list,"desk-page");
       const info=make("div",r,"desk-title");
-      const name=button(label(m),()=>edit(m),info,true);name.title="Edit this page";
+      const openPage=()=>m.file?call("open",identity(m)):preview(m.data);
+      const name=button(label(m),openPage,info,true);name.title=m.file?"Open saved page in browser":"Preview in browser";
       make("small",info,"",(m.file||"Save to create HTML")+" · "+m.updated.replace("T"," ").slice(0,16));
       LinkManager.badge(info,m);
       const status=!enabled.length?"Not published":needs?"Changes to publish":"Up to date";
       make("span",r,"state "+(needs?"waiting":enabled.length?"ready":""),status);
       button("Edit",()=>edit(m),r);
       button("Preview",()=>preview(m.data),r,true);
-      if(m.file)button("Open",()=>call("open",identity(m)),r,true);
+      if(m.file)button("Open",openPage,r,true);
       button("Publish",()=>locations(m),r,true);
       button("More…",()=>more(m),r,true);
-      r.ondblclick=e=>{if(e.target===r||e.target.tagName==="SMALL")edit(m)};
+      r.ondblclick=e=>{if(e.target===r||e.target.tagName==="SMALL")openPage()};
     }
     LinkManager.loaded();
     if(pendingPages.length)button("Publish changes ("+pendingPages.length+")",async()=>{
