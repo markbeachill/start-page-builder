@@ -2,7 +2,7 @@
 const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
 const library=JSON.parse(fs.readFileSync("docs/library.json"));
 const html=fs.readFileSync("docs/builder.html","utf8");
-const scripts=["start-page-renderer","builder-editor","link-report","link-manager","desktop","workspace"].map(s=>fs.readFileSync("docs/assets/"+s+".js","utf8"));
+const scripts=["start-page-renderer","builder-editor","link-report","link-manager","bookmarks","bookmark-wizard","desktop","workspace"].map(s=>fs.readFileSync("docs/assets/"+s+".js","utf8"));
 class Element {
   constructor(){this.children=[];this.style={setProperty(){}};this.classList={toggle(){},add(){},remove(){}};this.dataset={};this.value=""}
   addEventListener(event,fn){this["on"+event]=fn}
@@ -35,7 +35,7 @@ async function test(desktop){
       addEventListener(_,fn){this.receive=fn},
       postMessage(body){
         calls.push(body);
-        this.receive({data:{ticket:body.ticket,value:({library,update:library,version:"2.3.0",release:{version:"2.3.0",latest:"2.3.0"},preferences:{folder:"Sample"},loose:[],list:[],personal:[],targets:{},save:"saved"})[body.op]}});
+        this.receive({data:{ticket:body.ticket,value:({library,update:library,version:"2.4.0",release:{version:"2.4.0",latest:"2.4.0"},preferences:{folder:"Sample"},loose:[],list:[],personal:[],targets:{},save:"saved"})[body.op]}});
       }
     }}});
   ctx.window=ctx;

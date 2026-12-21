@@ -1,8 +1,19 @@
-# Start Page Builder 2.3.0 for Windows
+# Start Page Builder 2.4.0 for Windows
 
-Extract the downloaded build ZIP. Close the previous version before upgrading. Run StartPageBuilder-Setup-2.3.0.exe to upgrade, or extract the inner StartPageBuilder-win-x64.zip into a fresh folder and run StartPageBuilder.exe alongside the bundled DLLs. The installer and portable app are unsigned. Check the package hashes against SHA256SUMS.txt. Requirements are 64-bit Windows 10 or 11, .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. If missing, install the Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/.
+Extract the downloaded build ZIP. Close the previous version before upgrading. Run StartPageBuilder-Setup-2.4.0.exe to upgrade, or extract the inner StartPageBuilder-win-x64.zip into a fresh folder and run StartPageBuilder.exe alongside the bundled DLLs. The installer and portable app are unsigned. Check the package hashes against SHA256SUMS.txt. Requirements are 64-bit Windows 10 or 11, .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. If missing, install the Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/.
 
 The editor and My Start Pages now run in one window. No local web server or launcher is needed. Closing the window ends the app. Existing libraries, backups and settings are retained. The default library is Documents / Start Page Builder. Keep a backup of the complete library including hidden files.
+
+## Import bookmarks
+
+Choose Import bookmarks on My Start Pages, From bookmarks in New page, or Import links → Add bookmarks in the editor. The wizard has four steps:
+
+1. Choose bookmarks. The app lists Chrome, Edge, Brave, Opera, Vivaldi and Chromium profiles with their bookmark counts, and Firefox profiles through Firefox's newest automatic bookmark backup. Choose file accepts any browser's exported bookmarks HTML file or a Firefox JSON backup.
+2. Check the list. Untick folders or links. Labels come from the tidied web address or from the bookmark names. Test links checks the addresses from this PC with the Link Manager's method, and Untick broken links removes the missing ones.
+3. Edit. Rename sections and links, correct addresses or remove items.
+4. Import. Create a new page, add to the page open in the editor, or add to a saved page. Each folder becomes a section; a folder joins a section with the same name, and links already on the page are skipped, so importing again only adds new bookmarks. Review the result in the editor and save.
+
+Bookmark files are opened read-only and are not uploaded. The app never changes a browser's bookmarks. Firefox's automatic backup can be up to a day old; export from Firefox for the latest bookmarks.
 
 ## Link Manager
 

@@ -2,10 +2,10 @@ name: Windows installer
 on:
   push:
     branches: [main]
-    paths: ['tools/test-links.cjs', 'tools/test-windows.cjs', 'tools/test-workspace.js', 'windows/**', 'docs/assets/**', 'docs/builder.html', 'docs/templates/**', 'docs/library.json', '.github/workflows/windows.yml']
+    paths: ['tools/test-bookmarks.cjs', 'tools/test-links.cjs', 'tools/test-windows.cjs', 'tools/test-workspace.js', 'windows/**', 'docs/assets/**', 'docs/builder.html', 'docs/templates/**', 'docs/library.json', '.github/workflows/windows.yml']
   pull_request:
     branches: [main]
-    paths: ['tools/test-links.cjs', 'tools/test-windows.cjs', 'tools/test-workspace.js', 'windows/**', 'docs/assets/**', 'docs/builder.html', 'docs/templates/**', 'docs/library.json', '.github/workflows/windows.yml']
+    paths: ['tools/test-bookmarks.cjs', 'tools/test-links.cjs', 'tools/test-windows.cjs', 'tools/test-workspace.js', 'windows/**', 'docs/assets/**', 'docs/builder.html', 'docs/templates/**', 'docs/library.json', '.github/workflows/windows.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,7 @@ jobs:
       - run: node tools/build-library.js --check
       - run: node tools/test-workspace.js
       - run: node tools/test-links.cjs
+      - run: node tools/test-bookmarks.cjs
       - name: Ensure Inno Setup is installed
         run: |
           if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
@@ -33,9 +34,9 @@ jobs:
         run: ./windows/package.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: StartPageBuilder-2.3.0-Windows
+          name: StartPageBuilder-2.4.0-Windows
           path: |
-            build/StartPageBuilder-Setup-2.3.0.exe
+            build/StartPageBuilder-Setup-2.4.0.exe
             build/StartPageBuilder-win-x64.zip
             build/SHA256SUMS.txt
   release:
@@ -47,7 +48,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: StartPageBuilder-2.3.0-Windows
+          name: StartPageBuilder-2.4.0-Windows
       - name: Publish versioned installer and portable ZIP
         env:
           GH_TOKEN: ${{ github.token }}
@@ -56,12 +57,12 @@ jobs:
           set -eu
           sed -i 's/\r$//' SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          if gh release view v2.3.0 >/dev/null 2>&1; then
+          if gh release view v2.4.0 >/dev/null 2>&1; then
             # A release created by hand has no files. Add any that are missing, but never replace published ones.
-            have=$(gh release view v2.3.0 --json assets --jq '.assets[].name')
-            for f in StartPageBuilder-Setup-2.3.0.exe StartPageBuilder-win-x64.zip SHA256SUMS.txt; do
-              if ! grep -qxF "$f" <<<"$have"; then gh release upload v2.3.0 "$f"; fi
+            have=$(gh release view v2.4.0 --json assets --jq '.assets[].name')
+            for f in StartPageBuilder-Setup-2.4.0.exe StartPageBuilder-win-x64.zip SHA256SUMS.txt; do
+              if ! grep -qxF "$f" <<<"$have"; then gh release upload v2.4.0 "$f"; fi
             done
             exit 0
           fi
-          gh release create v2.3.0 --target "$GITHUB_SHA" --title "Start Page Builder 2.3.0" --notes "Windows x64. Download Setup for a per-user installation or the portable ZIP. Unsigned build. Libraries are kept separately under Documents." StartPageBuilder-Setup-*.exe StartPageBuilder-win-x64.zip SHA256SUMS.txt
+          gh release create v2.4.0 --target "$GITHUB_SHA" --title "Start Page Builder 2.4.0" --notes "Windows x64. Download Setup for a per-user installation or the portable ZIP. Unsigned build. Libraries are kept separately under Documents." StartPageBuilder-Setup-*.exe StartPageBuilder-win-x64.zip SHA256SUMS.txt

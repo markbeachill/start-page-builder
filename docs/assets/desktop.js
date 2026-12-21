@@ -1,6 +1,6 @@
 // Windows-only page manager. The hosted builder continues to use its own toolbar.
 const Desktop=(()=>{
-  let el,act,box,button,page,row,call,browse,uid,update,resourceStatus,installResources,appUpdate=null;
+  let el,act,box,button,page,row,call,browse,uid,update,resourceStatus,installResources,shared,appUpdate=null;
   let root,editor,prefs,items=[],current=null,snapshot="",undo=[],redo=[],last="",mode="split",width=48;
   const copy=structuredClone;
   const html=data=>StartPageRenderer.htmlFromProject(copy(data));
@@ -163,6 +163,7 @@ const Desktop=(()=>{
     button("Blank page",()=>create(templateFiles.blank,true),bar,true);
     button("Import HTML",()=>{box.close();el("importHtmlInput").click()},bar,true);
     button("Import JSON",()=>{box.close();el("importConfigInput").click()},bar,true);
+    button("From bookmarks",bookmarks,bar,true);
     if(items.length)button("Copy a page",copyPage,bar,true);
     const all=templates();
     const filters=make("div",el("records"),"gallery-filters");
@@ -209,6 +210,28 @@ const Desktop=(()=>{
       make("p",head,"hint","Links open in your browser. You can change sections, links, columns and colours after you choose it.");
       sample(make("div",el("records"),"gallery-full"),t.data,false);
     }
+  }
+  // Bookmark import wizard. Folders become sections; links already on the page are skipped.
+  function bookmarks(){
+    const plural=(n,w)=>n+" "+w+(n===1?"":"s");
+    return BookmarkWizard.open({api:shared,current:()=>current?project:null,pages:()=>items,
+      newPage:async(groups,title)=>{
+        if(dirty()&&!confirm("Leave your unsaved changes and start a new page?"))return false;
+        const data=newPageFromTemplate(templateFiles.blank);
+        Object.assign(data,{title,filename:available(title),sections:[]});
+        const r=Bookmarks.addToProject(data,groups);
+        if(data.sections.length>8)data.columns=4;
+        create(data);
+        setStatus("Imported "+plural(r.added,"bookmark")+" • save to add to your library");
+        return true;
+      },
+      addTo:async(m,groups)=>{
+        if(m)edit(m);
+        const r=Bookmarks.addToProject(project,groups);
+        project=normaliseFriendlyProject(project);renderAll();track();
+        setStatus("Added "+plural(r.added,"bookmark")+(r.skipped?", skipped "+r.skipped+" already on the page":"")+" • save when ready");
+        return true;
+      }});
   }
   function copyPage(){
     const bar=page("Copy a page");
@@ -325,6 +348,7 @@ const Desktop=(()=>{
       button("Choose HTML",()=>{box.close();el("importHtmlInput").click()},b);
       button("Choose JSON",()=>{box.close();el("importConfigInput").click()},b,true);
     },tools,true);
+    button("Import bookmarks",bookmarks,tools,true);
     const list=make("div",body,"desk-list");
     list.textContent="Reading pages…";
     items=(await call("list")).sort((a,b)=>b.updated.localeCompare(a.updated));
@@ -429,6 +453,7 @@ const Desktop=(()=>{
   function help(){
     page("Using Start Page Builder");
     row("Library","A folder of your pages. Use Change library to open a different collection. The app remembers your last folder.");
+    row("Bookmarks","Import bookmarks reads Chrome, Edge, Brave, Opera, Vivaldi and Firefox bookmarks on this PC, or an exported bookmarks file. Check, test and edit the list, then make a new page or add to an existing one. Browsers are never changed.");
     row("Resources","Templates, sections, links and colours to reuse. In the editor, choose Resources to add items or save personal favourites.");
     row("Save and publish","Save writes local HTML and editable data. Publish copies HTML only. Select More for settings, backups and export. Use a trusted Git checkout or authenticated GitHub CLI for repository publishing.");
     row("Preview","F5 opens the current edit in your browser. Open uses the saved file. Temporary previews are removed when you close the app.");
@@ -484,6 +509,7 @@ const Desktop=(()=>{
         box.close();el("importListType").value=v;el("importListInput").click();
       },b,true);
       button("Paste / AI",()=>{box.close();el("showPastePanelBtn").click()},b);
+      button("Add bookmarks",bookmarks,row("Add browser bookmarks","Adds bookmark folders as sections and skips links already on this page."),true);
     },tools,true);
     button("Undo",()=>step(undo,redo),tools,true).id="undoPage";
     button("Redo",()=>step(redo,undo),tools,true).id="redoPage";
@@ -522,6 +548,7 @@ const Desktop=(()=>{
   }
   async function start(api){
     ({el,act,box,button,page,row,call,browse,uid,update,resourceStatus,installResources}=api);
+    shared=api;
     root=make("main",document.body,"desktop-home");
     editor=document.querySelector(".builder-page");editor.hidden=true;
     prefs=await call("preferences");setup();

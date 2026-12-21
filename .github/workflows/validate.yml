@@ -32,6 +32,7 @@ jobs:
           for f in docs/assets/*.js tools/*.js tools/*.cjs; do node --check "$f"; done
           node tools/build-library.js --check
           node tools/test-workspace.js
+          node tools/test-bookmarks.cjs
 
       - name: Check generated examples are up to date
         run: node tools/generate-examples.js --check
