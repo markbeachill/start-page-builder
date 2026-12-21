@@ -183,6 +183,10 @@ partial class StartPage {
                 var data=Json.Deserialize<Map>(web.DownloadString("https://api.github.com/repos/"+Repository+"/releases/latest"));
                 string tag=Get(data,"tag_name");
                 if(!System.Text.RegularExpressions.Regex.IsMatch(tag,@"^v\d+\.\d+\.\d+$"))throw new Exception("Unexpected release "+tag);
+                // A release without its installer yet is still being published: report the running version as current.
+                var assets=data.ContainsKey("assets")?data["assets"] as System.Collections.ArrayList:null;
+                bool ready=assets!=null&&assets.Cast<object>().Any(a=>a is Map&&Get((Map)a,"name")=="StartPageBuilder-Setup-"+tag.Substring(1)+".exe"&&Get((Map)a,"state")=="uploaded");
+                if(!ready)return new Map{{"version",Version},{"latest",Version}};
                 return new Map{{"version",Version},{"latest",tag.Substring(1)}};
             }
         }
