@@ -12,7 +12,7 @@
   function fill(selector,value){
     const input=get(selector);input.value=value;input.dispatchEvent(new Event("input",{bubbles:true}));
   }
-  await click("+ New page");await click("Use template");
+  await click("+ New page");await click("Preview");await click("Use this template");
   fill("#titleInput","First save");
   await click("Preview in browser");await click("Save");
   await click("Resources");await click("Add");await click("Undo");await click("Redo");await click("Save");

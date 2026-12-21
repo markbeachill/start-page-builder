@@ -17,12 +17,16 @@ class Element {
   replaceChildren(){this.children=[]}
   showModal(){this.open=true}
   close(){this.open=false}
+  attachShadow(){return this.shadow=new Element()}
 }
+class Option extends Element {constructor(text,value){super();this.text=text;this.value=value}}
+const find=(node,test)=>test(node)?node:(node.children||[]).reduce((hit,child)=>hit||find(child,test),null);
+const byText=(node,text)=>find(node,n=>n.textContent===text&&n.onclick);
 async function test(desktop){
   const nodes={},calls=[],document=new Element();
   document.getElementById=k=>nodes[k]??=new Element();
   document.createElement=()=>new Element();document.body=new Element();document.documentElement=new Element();
-  const ctx=vm.createContext({console,document,setInterval:()=>{},structuredClone,crypto,URLSearchParams,Option:Element,
+  const ctx=vm.createContext({console,document,setInterval:()=>{},structuredClone,crypto,URLSearchParams,Option,
     location:{origin:desktop?"https://start-page.invalid":"https://example.org",search:"?template=workplace"},
     localStorage:{getItem:()=>null,setItem(){}},requestAnimationFrame:fn=>fn(),setTimeout,
     prompt:()=> "Sample.html",confirm:()=>true,alert:m=>{throw Error(m)},addEventListener(){},
@@ -67,6 +71,19 @@ async function test(desktop){
     await click("Save & publish");
     assert.equal(calls.at(-1).op,"targets");
     assert.equal(calls.at(-1).id,calls.find(c=>c.op==="save").id);
+    // New page opens a gallery of every template except Blank, with a preview before use.
+    await byText(document.body,"+ New page").onclick();
+    const cards=[];find(nodes.records,n=>{if(n.className==="gallery-card")cards.push(n)});
+    assert.equal(cards.length,library.items.length-1);
+    const thumb=find(cards[0],n=>n.className==="gallery-sample");
+    assert.ok(thumb.shadow.innerHTML.includes("spb-btn")&&thumb.shadow.innerHTML.includes(":host{"));
+    assert.ok(!thumb.shadow.innerHTML.includes("@media"));
+    const chosen=library.items.find(t=>t.code!=="blank");
+    await byText(cards[0],"Preview").onclick();
+    assert.ok(find(nodes.records,n=>n.className==="gallery-full").shadow.innerHTML.includes("spb-hdr"));
+    await byText(nodes.bar,"Use this template").onclick();
+    assert.equal(run("project.title"),chosen.data.title);
+    assert.equal(run("project.sections.length"),chosen.data.sections.length);
   }
   assert.ok(html.includes('id="workspaceActions"'));
   console.log(desktop?"Desktop":"Web","passed");

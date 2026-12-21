@@ -47,3 +47,23 @@
 .location-fields>button{margin:0 22px 8px}
 .location-fields input[readonly]{background:#edf5fa}
 .exact-path{display:block;overflow-wrap:anywhere;color:#075648;background:#e3f5ec;border-radius:6px;margin:14px 22px;padding:14px;font:15px/1.45 Consolas,monospace}
+
+/* Template gallery in New page: each thumbnail is a 1200px wide page scaled to 254px. */
+.spb-manager.spb-gallery{width:min(1240px,96vw);max-height:92vh}
+.gallery-filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 22px 4px}
+.gallery-filters input[type=search]{flex:1 1 260px}
+.gallery-intro{flex:1 1 100%;margin:0;color:#3d5566}
+.gallery-filters .hint{flex:1 1 100%;margin:0}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,280px);justify-content:center;gap:18px;padding:12px 22px 8px}
+.gallery-grid>.hint{grid-column:1/-1}
+.gallery-card{box-sizing:border-box;display:flex;flex-direction:column;gap:6px;background:white;border:1px solid #dce5ea;border-radius:12px;padding:12px;box-shadow:0 6px 18px #1433490a}
+.gallery-card h3{margin:4px 0 0;font:600 16px system-ui}
+.spb-manager .gallery-thumb{display:block;position:relative;box-sizing:border-box;width:256px;height:160px;padding:0;overflow:hidden;background:white;border:1px solid #dce5ea;border-radius:8px}
+.spb-manager .gallery-thumb:hover,.spb-manager .gallery-thumb:focus-visible{background:white;border-color:#006858;outline:2px solid #006858}
+.gallery-sample{position:absolute;top:0;left:0;width:1200px;height:756px;overflow:hidden;transform:scale(.2117);transform-origin:0 0;pointer-events:none}
+.gallery-badges{display:flex;flex-wrap:wrap;gap:6px}
+.gallery-badges span{background:#edf2f7;color:#425568;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px}
+.gallery-note{margin:0;color:#526779;font-size:13px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;align-self:stretch;max-height:4.5em}
+.gallery-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.gallery-full{margin:12px 22px 0;border:1px solid #dce5ea;border-radius:10px;overflow:hidden}
+.gallery-group{grid-column:1/-1;margin:10px 0 -4px;font:600 18px system-ui;color:#15334a}

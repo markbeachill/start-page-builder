@@ -35,6 +35,7 @@ const Workspace = (()=>{
     t.append(n);r.append(t);parent.append(r);return r;
   }
   function page(title){
+    box.className="spb-manager";
     box.innerHTML='<header><h2></h2><button aria-label="Close">Close</button></header><div id="bar"></div><div id="records"></div>';
     box.querySelector("h2").textContent=title;
     box.querySelector("button").onclick=()=>box.close();
