@@ -5,13 +5,9 @@
 
 A static GitHub Pages website for creating standalone personal browser start pages. The site lets people choose a jump-start template, customise sections and links in the browser, then export a self-contained HTML start page that can be used locally or published online.
 
-## Windows 2.1 build
+## Windows download and shared resources
 
-Use the Windows installer workflow artifact from this branch for testing and deployment. It contains Setup, the portable ZIP and checksums. See [Windows instructions](windows/README.md). This branch does not publish a release automatically.
-
-## Previous Windows 2.0 release and shared resources
-
-[Windows download and setup](https://markbeachill.github.io/start-page-builder/windows.html) · [GitHub release](https://github.com/markbeachill/start-page-builder/releases/tag/v2.0.0) · [Desktop guide](windows/README.md)
+[Windows download and setup](https://markbeachill.github.io/start-page-builder/windows.html) · [GitHub release](https://github.com/markbeachill/start-page-builder/releases/latest) · [Desktop guide](windows/README.md)
 
 The web editor and Windows app use the same builder and tracked JSON library. The Windows app opens My Start Pages. Your library is a folder of pages. Resources are reusable sections, links, themes and templates. Save writes the library HTML and editable settings. Publish updates other locations. Direct repository publishing is opt-in.
 
