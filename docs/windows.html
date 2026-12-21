@@ -3,12 +3,12 @@
 <title>Windows download · Start Page Builder</title><link rel="stylesheet" href="assets/site.css">
 <style>main{max-width:900px;margin:4vh auto;padding:22px;font:17px/1.55 system-ui;color:#16344d}h1{font-size:clamp(36px,6vw,60px);line-height:1.06;letter-spacing:-.04em;margin:20px 0}section{margin:32px 0}code{overflow-wrap:anywhere}main a{color:#005f56}#get{display:inline-block;background:#006858;color:white;padding:13px 20px;text-decoration:none;border-radius:8px;font-weight:600}small{display:block;margin-top:12px;color:#445c6d}li{margin-bottom:12px}</style></head>
 <body><main><a href="index.html">← Personal Start Page Creator</a>
-<section><strong>WINDOWS &nbsp; / &nbsp; VERSION <span id="version">2.1.0</span></strong>
+<section><strong>WINDOWS &nbsp; / &nbsp; VERSION <span id="version">2.2.2</span></strong>
 <h1>All your start pages in one folder.</h1>
 <p>Open your library, pick a page and edit it offline. Check your changes in your browser before publishing to the locations you choose.</p>
-<a id="get" href="https://github.com/markbeachill/start-page-builder/releases/download/v2.1.0/StartPageBuilder-Setup-2.1.0.exe">Download Windows installer ↓</a>
+<a id="get" href="https://github.com/markbeachill/start-page-builder/releases/download/v2.2.2/StartPageBuilder-Setup-2.2.2.exe">Download Windows installer ↓</a>
 <small>Windows 10 or 11 x64 · .NET Framework 4.8 · Microsoft Edge WebView2 Runtime required · Unsigned</small>
-<small><a id="portable" href="https://github.com/markbeachill/start-page-builder/releases/download/v2.1.0/StartPageBuilder-win-x64.zip">Portable ZIP</a> · <a id="checksums" href="https://github.com/markbeachill/start-page-builder/releases/download/v2.1.0/SHA256SUMS.txt">SHA-256 checksums</a> · <a id="release" href="https://github.com/markbeachill/start-page-builder/releases/tag/v2.1.0">GitHub release</a></small></section>
+<small><a id="portable" href="https://github.com/markbeachill/start-page-builder/releases/download/v2.2.2/StartPageBuilder-win-x64.zip">Portable ZIP</a> · <a id="checksums" href="https://github.com/markbeachill/start-page-builder/releases/download/v2.2.2/SHA256SUMS.txt">SHA-256 checksums</a> · <a id="release" href="https://github.com/markbeachill/start-page-builder/releases/tag/v2.2.2">GitHub release</a></small></section>
 <section><h2>Your library is your collection of pages</h2>
 <p>Setup installs the app for your Windows account and adds a Start menu shortcut. The default library is <b>Documents / Start Page Builder</b>. Use <b>Change library</b> to choose another folder. An upgrade or uninstall leaves your pages in place.</p>
 <ol><li><b>Choose a page.</b> Start with New page, import an HTML or JSON file, or select Edit beside an existing page.</li>
@@ -21,21 +21,26 @@
   // Keep the verified static release if GitHub is offline, rate limited or missing an asset.
   (async () => {
     const repo = "markbeachill/start-page-builder";
-    const response = await fetch("https://api.github.com/repos/" + repo + "/releases/latest", {
+    // Use the newest published release whose installer, ZIP and checksums have all finished uploading,
+    // so a release that is still being built (or was created by hand without files) is skipped.
+    const response = await fetch("https://api.github.com/repos/" + repo + "/releases?per_page=20", {
       credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(5000)
     });
     if (!response.ok) return;
-    const { tag_name: tag, assets, draft, prerelease } = await response.json();
-    if (draft || prerelease || !/^v\d+\.\d+\.\d+$/.test(tag)) return;
-    const version = tag.slice(1);
     const label = document.getElementById("version");
-    if (version.localeCompare(label.textContent, "en", {numeric:true}) <= 0) return;
-    const files = {
+    const filesFor = version => ({
       get: "StartPageBuilder-Setup-" + version + ".exe",
       portable: "StartPageBuilder-win-x64.zip",
       checksums: "SHA256SUMS.txt"
-    };
-    if (!Object.values(files).every(name => assets.some(a => a.name === name && a.state === "uploaded" && a.size > 0))) return;
+    });
+    const complete = ({ tag_name: tag, assets, draft, prerelease }) =>
+      !draft && !prerelease && /^v\d+\.\d+\.\d+$/.test(tag) &&
+      Object.values(filesFor(tag.slice(1))).every(name => assets.some(a => a.name === name && a.state === "uploaded" && a.size > 0));
+    const newest = (await response.json()).filter(complete)
+      .sort((a, b) => b.tag_name.localeCompare(a.tag_name, "en", {numeric:true}))[0];
+    if (!newest) return;
+    const tag = newest.tag_name, version = tag.slice(1), files = filesFor(version);
+    if (version.localeCompare(label.textContent, "en", {numeric:true}) <= 0) return;
     const base = "https://github.com/" + repo + "/releases/";
     for (const [id, file] of Object.entries(files)) {
       document.getElementById(id).href = base + "download/" + tag + "/" + file;
