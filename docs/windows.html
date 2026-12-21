@@ -1,23 +1,39 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Windows download · Start Page Builder</title><link rel="stylesheet" href="assets/site.css">
-<style>main{max-width:900px;margin:4vh auto;padding:22px;font:17px/1.55 system-ui;color:#16344d}h1{font-size:clamp(36px,6vw,60px);line-height:1.06;letter-spacing:-.04em;margin:20px 0}section{margin:32px 0}code{overflow-wrap:anywhere}main a{color:#005f56}#get{display:inline-block;background:#006858;color:white;padding:13px 20px;text-decoration:none;border-radius:8px;font-weight:600}small{display:block;margin-top:12px;color:#445c6d}li{margin-bottom:12px}</style></head>
-<body><main><a href="index.html">← Personal Start Page Creator</a>
-<section><strong>WINDOWS &nbsp; / &nbsp; VERSION <span id="version">2.2.2</span></strong>
-<h1>All your start pages in one folder.</h1>
-<p>Open your library, pick a page and edit it offline. Check your changes in your browser before publishing to the locations you choose.</p>
-<a id="get" href="https://github.com/markbeachill/start-page-builder/releases/download/v2.2.2/StartPageBuilder-Setup-2.2.2.exe">Download Windows installer ↓</a>
-<small>Windows 10 or 11 x64 · .NET Framework 4.8 · Microsoft Edge WebView2 Runtime required · Unsigned</small>
-<small><a id="portable" href="https://github.com/markbeachill/start-page-builder/releases/download/v2.2.2/StartPageBuilder-win-x64.zip">Portable ZIP</a> · <a id="checksums" href="https://github.com/markbeachill/start-page-builder/releases/download/v2.2.2/SHA256SUMS.txt">SHA-256 checksums</a> · <a id="release" href="https://github.com/markbeachill/start-page-builder/releases/tag/v2.2.2">GitHub release</a></small></section>
-<section><h2>Your library is your collection of pages</h2>
-<p>Setup installs the app for your Windows account and adds a Start menu shortcut. The default library is <b>Documents / Start Page Builder</b>. Use <b>Change library</b> to choose another folder. An upgrade or uninstall leaves your pages in place.</p>
-<ol><li><b>Choose a page.</b> Start with New page, import an HTML or JSON file, or select Edit beside an existing page.</li>
-<li><b>Edit and preview.</b> Open Appearance for colours and columns. Resources are reusable sections, links and templates. Press F5 to see your unsaved edits in a browser.</li>
-<li><b>Save.</b> This updates your local HTML and keeps the editable settings. Choose More beside the page to rename it, duplicate it or review backups.</li>
-<li><b>Publish when ready.</b> Add other locations once, then use Save &amp; publish to update them. Choose the folder and filename separately. Confirm the first replacement. Later file copies use that exact path unless you edit the location. If another app changes the file, you’ll be asked before it’s replaced.</li></ol></section>
-<section><h2>Publishing options</h2><p>Choose a local file, synced folder, network drive or USB stick. You can also commit to a trusted Git checkout or push to origin. Direct GitHub publishing requires GitHub CLI, <code>gh auth login</code> and a repository, branch and HTML path. Public repositories expose the published links.</p>
-<a href="builder.html">Use the online builder</a> · <a href="https://github.com/markbeachill/start-page-builder/tree/main/windows">Windows help and source</a></section>
-</main><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Windows app · Personal Start Page Creator</title><link rel="stylesheet" href="assets/site.css"></head><body>
+<nav class="site-nav"><div class="site-nav-inner"><a class="brand" href="index.html">Personal Start Page Creator</a><a class="nav-link" href="templates.html">Templates</a><a class="nav-link" href="why-start-page.html">Why a start page?</a><a class="nav-link" href="ai-menu-help.html">Build with AI</a><a class="nav-link" href="github-pages.html">Publish</a><a class="nav-link" href="windows.html">Windows app</a><a class="nav-link" href="help.html">Help</a><a class="nav-cta" href="builder.html">Start building</a></div></nav>
+<main class="page">
+<nav class="sub-nav" aria-label="Windows app"><a href="windows.html" aria-current="page">Overview</a><a href="windows-library.html">Your library</a><a href="windows-bookmarks.html">Import bookmarks</a><a href="windows-github.html">Publish to GitHub</a><a href="windows-install.html">Install help</a><a href="windows-whats-new.html">What’s new</a></nav>
+<section class="hero"><span class="badge">Free for Windows 10 and 11</span><h1>Keep all your start pages in one library.</h1><p>The Windows app is the Start Page Builder editor with a home for every page you make: one for home, one for work, one for the family, a club or a class. Keep them in one folder on your PC, bring in your browser bookmarks, check your links and publish copies wherever you want to open them.</p>
+<div class="download-card" id="download"><a class="button" id="get" href="https://github.com/markbeachill/start-page-builder/releases/download/v2.4.0/StartPageBuilder-Setup-2.4.0.exe">Download for Windows ↓</a><span class="tiny-note">Version <span id="version">2.4.0</span> · 64-bit Windows 10 or 11 · free<br><a href="windows-install.html">Install help</a> · <a id="portable" href="https://github.com/markbeachill/start-page-builder/releases/download/v2.4.0/StartPageBuilder-win-x64.zip">Portable ZIP</a> · <a id="checksums" href="https://github.com/markbeachill/start-page-builder/releases/download/v2.4.0/SHA256SUMS.txt">SHA-256 checksums</a> · <a id="release" href="https://github.com/markbeachill/start-page-builder/releases/tag/v2.4.0">Release notes</a></span></div></section>
+<p class="inline-note" style="margin-top:18px"><strong>Windows may warn you the first time.</strong> The installer isn’t code-signed, so Windows shows “Windows protected your PC”. Choose <b>More info</b>, then <b>Run anyway</b>. <a href="windows-install.html">See the install guide</a> for each step and how to check the download.</p>
+<figure class="shot"><img src="images/windows/library.webp" width="1600" height="1000" alt="My Start Pages in the Windows app, listing five saved pages with their publish status and Edit, Preview, Open, Publish and More buttons" loading="lazy"><figcaption>My Start Pages: every page in your library, with whether its published copies are up to date.</figcaption></figure>
+<section class="section-title"><h2>What the app does</h2><p>The app includes everything in the online builder. Features marked <span class="app-only">App only</span> aren’t on the website.</p></section>
+<ul class="feature-list">
+<li><strong>A library of start pages <span class="app-only">App only</span></strong>Every page is saved in one folder as a ready-to-use HTML file, with its editable settings alongside. Rename, duplicate, restore backups and recover deleted pages.</li>
+<li><strong>Import bookmarks <span class="app-only">App only</span></strong>Turn Chrome, Edge, Brave, Opera, Vivaldi or Firefox bookmarks into a start page in four steps. Folders become sections.</li>
+<li><strong>Publish to many places <span class="app-only">App only</span></strong>Send copies to a file, OneDrive, a network drive or a USB stick. The app remembers each location and updates it when you publish.</li>
+<li><strong>Publish to GitHub <span class="app-only">App only</span></strong>Update a GitHub Pages site straight from the app with GitHub CLI, or commit and push from a Git checkout.</li>
+<li><strong>Publish every changed page at once <span class="app-only">App only</span></strong>My Start Pages shows which pages have changes to publish. One button updates them all.</li>
+<li><strong>Link Manager <span class="app-only">App only</span></strong>Check every link in your library, find broken links and redirects, fix them in one go with undo, and export reports.</li>
+<li><strong>Backups and undo <span class="app-only">App only</span></strong>Every save keeps the previous version. Review an old version in the editor or undo a publish.</li>
+<li><strong>Works offline <span class="app-only">App only</span></strong>Templates are built in, and pages are edited and saved on your PC. You only need the internet to check links, publish online or update.</li>
+<li><strong>Check for updates <span class="app-only">App only</span></strong>One button checks for a new version of the app and for new or corrected templates and links.</li>
+<li><strong>Template gallery</strong>45 templates for UK, US, work, education, family, sport and more, with full-size previews. The website’s <a href="templates.html">templates page</a> has the same set.</li>
+<li><strong>Editor with live preview</strong>Add, move and colour sections and links, choose 2–5 columns and colours, and see the page as you edit. Press <span class="kbd">F5</span> to open it in your browser.</li>
+<li><strong>Search engine chooser</strong>Pick the main search engine and up to six in total, including your own.</li>
+<li><strong>Paste a list from AI</strong>Import Markdown, CSV or plain text, or paste a list from an AI assistant. See <a href="ai-menu-help.html">Build with AI</a>.</li>
+<li><strong>Your own resources</strong>Save favourite sections and links to reuse on other pages. The app keeps them in your library; the website keeps them in your browser.</li>
+</ul>
+<section class="section-title"><h2>Find out more</h2></section>
+<section class="grid">
+<article class="card"><h2>Your library</h2><p>Make pages for each part of your life, keep them safe and keep them up to date.</p><p><a href="windows-library.html">Using your library →</a></p></article>
+<article class="card"><h2>Import bookmarks</h2><p>Bring years of bookmarks into a tidy start page, and add new ones later.</p><p><a href="windows-bookmarks.html">How bookmark import works →</a></p></article>
+<article class="card"><h2>Publish to GitHub</h2><p>Open your start page from any device at your own free web address.</p><p><a href="windows-github.html">Set up GitHub publishing →</a></p></article>
+</section>
+<section class="mini-grid" style="margin-top:18px">
+<article class="card"><h2>App or website?</h2><p>Both make the same start pages. The <a href="builder.html">website</a> is quickest for one page and works on any computer, including a Mac or Chromebook. The app suits you once you have more than one page, want your bookmarks or want to publish without copying files by hand.</p></article>
+<article class="card"><h2>Free and open</h2><p>The app is free, under the MIT licence. It’s built from the <a href="https://github.com/markbeachill/start-page-builder">public source code</a> by GitHub Actions, and each release lists checksums so you can check your download.</p></article>
+</section>
+</main><footer class="site-footer">The exported start pages are standalone-friendly and work on desktop, tablet and mobile.<div class="footer-links"><a href="about.html">About</a><a href="help.html">Help</a><a href="why-start-page.html">Why start pages?</a><a href="ai-menu-help.html">Build with AI</a><a href="github-pages.html">Publish with GitHub Pages</a><a href="windows.html">Windows app</a><a href="https://github.com/markbeachill/start-page-builder">GitHub repository</a></div></footer><script>
   // Keep the verified static release if GitHub is offline, rate limited or missing an asset.
   (async () => {
     const repo = "markbeachill/start-page-builder";
@@ -48,5 +64,4 @@
     document.getElementById("release").href = base + "tag/" + tag;
     label.textContent = version;
   })().catch(() => {});
-</script>
-</body></html>
+</script></body></html>

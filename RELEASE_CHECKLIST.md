@@ -82,6 +82,7 @@ node tools/generate-examples.js
 
 - [ ] `README.md` still gives a concise project overview.
 - [ ] `CHANGELOG.md` records notable user-facing or maintainer-facing changes.
+- [ ] For a new Windows app version, `docs/windows-whats-new.html` has a plain-language section with `id="v<version>"` (`node tools/test-site.cjs` checks it), and the Windows app pages describe any new feature.
 - [ ] `TEMPLATE_GUIDE.md` still matches the actual template format.
 - [ ] `ARCHITECTURE.md` still matches the actual builder/site structure.
 - [ ] Renderer/tooling notes still match `docs/assets/start-page-renderer.js` and `tools/*.js`.
