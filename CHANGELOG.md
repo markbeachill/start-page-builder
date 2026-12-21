@@ -4,6 +4,14 @@ This file contains the stage-by-stage history for Personal Start Page Creator.
 
 The project uses informal stage numbers rather than packaged software releases. Keep the newest stage at the top.
 
+## Windows 2.4.0
+
+- Import bookmarks. A four-step wizard on My Start Pages (also in New page and the editor's Import links) brings in browser bookmarks: choose bookmarks, check the list, edit, then import.
+- The app finds Chrome, Edge, Brave, Opera, Vivaldi and Chromium profiles with their bookmark counts, and Firefox profiles through Firefox's automatic bookmark backups. Any browser's exported bookmarks HTML file, or a Firefox JSON backup, works too.
+- Labels come from the web address, tidied up (for example "BBC News"), or from the bookmark names. Test links checks the addresses from this PC, and broken ones can be unticked in one go.
+- Each folder becomes a section and each bookmark a link. Import into a new page, the page open in the editor or a saved page. A folder joins a section with the same name, and links already on the page are skipped, so importing again only adds new bookmarks.
+- Bookmark files are only read. Nothing is uploaded and the browsers' own bookmarks are not changed.
+
 ## Windows 2.3.0
 
 - Search engine chooser. The search box now offers a set of engines (Google, Bing, DuckDuckGo, Ecosia, Brave, Startpage, Yahoo, Perplexity, Wikipedia, YouTube and Google Scholar) instead of a fixed Web / Wikipedia pair. Each page picks the main engine and up to six in total.
