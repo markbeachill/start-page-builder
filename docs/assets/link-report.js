@@ -40,7 +40,8 @@ const LinkReport=(()=>{
     const words=s=>new Set(s.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]);
     const before=words(previous),after=words(title);
     const common=[...before].filter(w=>after.has(w)).length;
-    const from=new URL(r.url),to=new URL(r.final);
+    let from,to;
+    try{from=new URL(r.url);to=new URL(r.final)}catch{return {...r,status:"Review",deepAt:r.checkedAt,warning:"Review",evidence:"Address could not be compared"}}
     const missing=find(/^(?:error\s*)?(?:404|410|not found|page (?:not found|missing|unavailable)|we (?:can['’]t|couldn['’]t) find (?:this|that) page|the requested page could not be found|(?:this )?(?:page|resource|article|content|product|video) (?:has been (?:removed|deleted)|is no longer available))\b/i);
     const login=find(/^(?:(?:please )?(?:log[ -]?in|sign[ -]?in)|authentication required|members only)\b/i);
     const restricted=find(/^(?:access denied|forbidden|verify (?:that )?you are human|just a moment|checking your browser|security check)\b/i);
@@ -60,7 +61,7 @@ const LinkReport=(()=>{
   function record(old,raw){
     const result=inspect(old,raw);
     const ok=successful.includes(result.status);
-    const failures=ok?0:skipped.includes(result.status)?old?.failures||0:(old?.failures||0)+1;
+    const failures=ok?0:result.warning===result.status||skipped.includes(result.status)?old?.failures||0:(old?.failures||0)+1;
     return {...result,failures,lastSuccess:ok?result.checkedAt:old?.lastSuccess,
       firstFailure:failures?old?.firstFailure||result.checkedAt:null,
       history:[...(old?.history||[]),[result.checkedAt,result.status,result.code,result.ms]].slice(-10)};

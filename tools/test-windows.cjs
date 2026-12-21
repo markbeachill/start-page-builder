@@ -38,11 +38,16 @@
   if(!get("dialog.lm").textContent.includes("Non-public"))throw Error("Blocked address was not classified: "+get("dialog.lm").textContent.slice(0,300));
   await click("← Results");
   const original=get(".lm .lm-url").textContent;
-  await click("Replace");fill("#lm-new","https://replacement.example/");
+  await click("Replace");fill("#lm-new","https://deepcheck.example.org/");
   get("dialog[open] .lm-panel input[type=checkbox]").click();
   await click("Apply selected");
   for(let i=0;i<150&&!get("#lm-results");i++)await pause();
-  if(!get("#lm-results")||!get("#lm-results").textContent.includes("replacement.example"))throw Error("Correction failed");
+  if(!get("#lm-results")||!get("#lm-results").textContent.includes("deepcheck.example.org"))throw Error("Correction failed");
+  await click("Details");await click("Deep Check");
+  for(let i=0;i<350&&!get("dialog.lm").textContent.includes("Possible missing page");i++)await pause();
+  if(!get("dialog.lm").textContent.includes("Page not found"))throw Error("Missing deep evidence: "+get("dialog.lm").textContent.slice(0,380));
+  await click("← Results");
+  if(!get("#lm-results").textContent.includes("Possible missing page"))throw Error("Missing deep status");
   await click("Undo corrections");
   for(let i=0;i<150&&get(".lm-url")?.textContent!==original;i++)await pause();
   if(get(".lm-url").textContent!==original)throw Error("Correction undo failed");

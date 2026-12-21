@@ -88,6 +88,9 @@ public sealed class LinkProbe {
         return "Review";
     }
     Response Request(Uri uri,bool get,int seconds){
+#if UI_TEST
+        if(uri.IdnHost=="deepcheck.example.org")return new Response{code=200};
+#endif
         string host=uri.IdnHost;
         var gate=gates.GetOrAdd(host,h=>new SemaphoreSlim(1,1));
         gate.Wait(stop.Token);

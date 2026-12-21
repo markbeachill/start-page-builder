@@ -21,6 +21,12 @@ partial class StartPage {
         Uri checkedUri;
         if(LinkProbe.Policy(uri.AbsoluteUri,out checkedUri)!="")return null;
         token.ThrowIfCancellationRequested();
+#if UI_TEST
+        if(uri.IdnHost=="deepcheck.example.org"){
+            if(uri.AbsolutePath=="/load.js")return new Snapshot(Utf8.GetBytes("document.querySelector('h1').textContent='Page not found'"),"application/javascript");
+            return new Snapshot(Utf8.GetBytes("<main><h1>Loading</h1></main><script src='/load.js'></script>"),"text/html");
+        }
+#endif
         var lookup=Dns.GetHostAddressesAsync(uri.IdnHost);
         if(!lookup.Wait(5000,token))return null;
         var ips=lookup.Result.Where(a=>a.AddressFamily==System.Net.Sockets.AddressFamily.InterNetwork).ToArray();
@@ -52,6 +58,7 @@ partial class StartPage {
             headers=headers.Substring(0,end);
             if(!Regex.IsMatch(headers,@"^HTTP/[\d.]+ 200\b"))return null;
             string mime=Regex.Match(headers,@"(?im)^content-type:[ \t]*([a-z0-9.+/-]+)").Groups[1].Value.ToLowerInvariant();
+            if(mime=="")return null;
             return new Snapshot(raw.Skip(end+4).ToArray(),mime);
         }
     }
@@ -162,7 +169,7 @@ partial class StartPage {
                 if(i>0&&!snapshot.Contains("\"empty\":true"))break;
                 await Task.Delay(450,cancel);
             }
-            if(snapshot=="null"||String.IsNullOrEmpty(snapshot))return "";
+            if(String.IsNullOrEmpty(snapshot)||!snapshot.StartsWith("{",StringComparison.Ordinal))return "";
             return partial?"{\"partial\":true,"+snapshot.Substring(1):snapshot;
         }
     }
