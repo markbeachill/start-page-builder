@@ -30,9 +30,8 @@ const Desktop=(()=>{
     to.push(last);last=from.pop();project=JSON.parse(last);renderAll();indicator();
   }
   function available(filename){
-    const names=items.map(m=>m.data.filename.toLowerCase()).concat((prefs.loose||[]).map(f=>f.toLowerCase()));
     const base=(filename||"My page").replace(/[<>:"/\\|?*]/g,"-").replace(/\.html?$/i,"").trim()||"Page";
-    let f=base+".html",n=2;while(names.includes(f.toLowerCase()))f=base+" "+n++ +".html";
+    return base+".html";
     return f;
   }
   function edit(m,isNew=false){
@@ -158,26 +157,58 @@ const Desktop=(()=>{
     if(results.some(x=>x.startsWith("Incomplete")))return locations(m);
     if(current)setStatus("Saved • "+results.join(" · "));else await home();
   }
+  function configure(m,kind,key="",d={}){
+    const bar=page(key?"Edit publish location":"Add publish location");
+    const fields=make("div",el("records"),"location-fields");
+    function field(label,value){
+      const line=make("label",fields,"page-field",label);
+      const input=make("input",line);input.value=value||"";input.autocomplete="off";return input;
+    }
+    let params;
+    if(kind==="github"){
+      const repo=field("GitHub owner/repository",d.repo);
+      const branch=field("Branch",d.branch||"main");
+      const path=field("HTML path",d.path||"docs/index.html");
+      make("p",fields,"hint","Use gh auth login first. Publishing may make these links public.");
+      params=()=>({repo:repo.value.trim(),branch:branch.value.trim(),path:path.value.trim()});
+    }else{
+      const split=(d.path||"").lastIndexOf("\\");
+      const directory=field("Folder",split>=0?d.path.slice(0,split+1):"");directory.readOnly=true;
+      if(directory.value.length>3)directory.value=directory.value.replace(/\\$/,"");
+      const browse=button("Browse…",async()=>{
+        const chosen=await call("pickFolder",{start:directory.value});
+        if(chosen)directory.value=chosen;
+        show();filename.focus();filename.select();
+      },fields,true);
+      const filename=field("Filename",split>=0?d.path.slice(split+1):m.data.filename);
+      const path=make("output",fields,"exact-path");
+      function show(){
+        path.textContent=directory.value?directory.value.replace(/\\$/,"")+"\\"+filename.value:"Choose a folder, then check the full path here.";
+      }
+      show();filename.oninput=show;
+      make("p",fields,"hint","Publish uses this exact path every time. Changing it leaves the old file in place.");
+      if(/\s\(\d+\)\.html?$/i.test(filename.value))make("p",fields,"hint","This name has a numbered suffix. Remove it here if you want the original filename.");
+      params=()=>({directory:directory.value,filename:filename.value});
+      if(!directory.value)browse.focus();
+    }
+    button("Save location",async()=>{
+      if(await call("add",{kind,id:m.id,key,...params()}))await locations(m);
+    },bar);
+    button("Cancel",()=>locations(m),bar,true);
+  }
   async function locations(m){
     const targets=await call("targets",{id:m.id});
     const bar=page("Publish • "+label(m));
     const method=make("select",bar);
     for(const [k,v] of Object.entries({copy:"File / OneDrive / network / USB",commit:"Local Git • commit",push:"Local Git • commit and push",github:"GitHub via gh"}))method.add(new Option(v,k));
-    button("Add location",async()=>{
-      const kind=method.value,params={kind,id:m.id};
-      if(kind==="github"){
-        params.repo=prompt("GitHub owner/repository (run gh auth login first)");if(!params.repo)return;
-        params.branch=prompt("Existing branch","main");if(!params.branch)return;
-        params.path=prompt("HTML path in repository","docs/index.html");if(!params.path)return;
-      }
-      await call("add",params);await locations(m);
-    },bar);
+    button("Add location",()=>configure(m,method.value),bar);
     const checks=[];
     if(!Object.keys(targets).length)row("Where should this page go?","Save already updates the copy in your library. Add other locations here. Nothing is sent until you publish.");
     for(const [key,d] of Object.entries(targets)){
       const r=row((d.repo?d.repo+" / ":"")+d.path,[d.kind,d.branch,d.result||"Never published",d.time,d.disabled?"Disabled":pending(m,d)?"Changes pending":"Current"].filter(Boolean).join(" • "));
       const c=make("input",r);c.type="checkbox";c.checked=!d.disabled;c.disabled=!!d.disabled;c.value=key;c.setAttribute("aria-label",d.path);r.prepend(c);checks.push(c);
       const action=async op=>{await call(op,{id:m.id,key});await locations(m)};
+      button("Edit location",()=>configure(m,d.kind,key,d),r,true);
       button(d.disabled?"Enable":"Disable",()=>action("toggle"),r,true);
       if(d.backup)button("Undo",async()=>{await send(m,[key],"rollback");await locations(m)},r,true);
       button("Forget",()=>confirm("Forget this location and leave the published file in place?")&&action("remove"),r,true);
@@ -267,7 +298,7 @@ const Desktop=(()=>{
     row("Library","A folder of your pages. Use Change library to open a different collection. The app remembers your last folder.");
     row("Resources","Templates, sections, links and colours to reuse. In the editor, choose Resources to add items or save personal favourites.");
     row("Save and publish","Save writes local HTML and editable data. Publish copies HTML only. Select More for settings, backups and export. Use a trusted Git checkout or authenticated GitHub CLI for repository publishing.");
-    row("Preview","F5 opens the current edit in your browser. Open uses the saved file. Temporary previews are removed when the launcher closes.");
+    row("Preview","F5 opens the current edit in your browser. Open uses the saved file. Temporary previews are removed when you close the app.");
     row("Keyboard","Ctrl+S save · Ctrl+Shift+S save a copy · Ctrl+Z / Ctrl+Y undo / redo · Ctrl+F find · Ctrl+P print preview · Alt+Left return to pages · Esc close");
   }
   function moreEditor(){
@@ -358,5 +389,5 @@ const Desktop=(()=>{
     editor=document.querySelector(".builder-page");editor.hidden=true;
     prefs=await call("preferences");setup();await home();
   }
-  return {start,track,save,imported};
+  return {start,track,save,imported,dirty};
 })();

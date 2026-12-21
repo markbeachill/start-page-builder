@@ -1,8 +1,12 @@
 const Workspace = (()=>{
   const el=id=>document.getElementById(id);
   const clone=structuredClone;
-  const desktop=location.hostname==="127.0.0.1" && /^#[a-f0-9]{64}$/.test(location.hash);
-  const token=desktop?location.hash.slice(1):"";
+  const desktop=location.origin==="https://start-page.invalid"&&!!window.chrome?.webview;
+  const requests=new Map();
+  if(desktop)window.chrome.webview.addEventListener("message",({data})=>{
+    const resolve=requests.get(data.ticket);
+    if(resolve){requests.delete(data.ticket);resolve(data)}
+  });
   const uid=()=>crypto.randomUUID().replaceAll("-","");
   const storage="spb-personal-v1";
   let folder="",library,personal=[],busy=false;
@@ -39,9 +43,12 @@ const Workspace = (()=>{
   }
   async function call(op,params={}){
     if(!desktop)throw Error("Open the Windows application to use local folders.");
-    const res=await fetch("/api",{method:"POST",headers:{"X-Builder":token,"Content-Type":"application/json"},body:JSON.stringify({op,...(folder?{folder}:{}),...params})});
-    if(!res.ok)throw Error("Reopen the Windows application.");
-    const data=await res.json();
+    const ticket=uid();
+    const data=await new Promise((resolve,reject)=>{
+      requests.set(ticket,resolve);
+      try{window.chrome.webview.postMessage({op,ticket,...(folder?{folder}:{}),...params})}
+      catch(e){requests.delete(ticket);reject(e)}
+    });
     if(data.error)throw Error(data.error);
     if(op==="preferences")folder=data.value.folder;
     return data.value;
@@ -221,6 +228,6 @@ const Workspace = (()=>{
     personal=desktop?await call("personal"):JSON.parse(localStorage.getItem(storage)||"[]");
     if(desktop)await Desktop.start({el,act,box,button,page,row,call,browse,uid,update});
   }
-    return {start,detach,desktop,track:()=>{if(desktop)Desktop.track()},imported:()=>{if(desktop)Desktop.imported()}};
+    return {start,detach,desktop,exportFile:(content,filename)=>call("export",{content,filename}),track:()=>{if(desktop)Desktop.track()},imported:()=>{if(desktop)Desktop.imported()}};
 })();
 Workspace.start().catch(e=>{setStatus("Unable to load workspace: "+e.message);if(Workspace.desktop)alert(e.message)});

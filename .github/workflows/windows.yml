@@ -1,8 +1,8 @@
 name: Windows installer
 on:
   push:
-    branches: [main, windows-library-release]
-    paths: ['windows/**', 'docs/assets/**', 'docs/builder.html', 'docs/templates/**', 'docs/library.json', '.github/workflows/windows.yml']
+    branches: [main, windows-library-release, windows-2.1]
+    paths: ['tools/test-windows.cjs', 'tools/test-workspace.js', 'windows/**', 'docs/assets/**', 'docs/builder.html', 'docs/templates/**', 'docs/library.json', '.github/workflows/windows.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
       - name: Ensure Inno Setup is installed
         run: |
           if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
-      - run: npm install --no-save --ignore-scripts --no-audit playwright-core@1.56.1
+      - uses: NuGet/setup-nuget@v2
       - name: Compile, test and package
         env:
           SPB_GIT_TEST: '1'
@@ -29,21 +29,21 @@ jobs:
         run: ./windows/package.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-release
+          name: StartPageBuilder-2.1.0-Windows
           path: |
-            build/StartPageBuilder-Setup-*.exe
+            build/StartPageBuilder-Setup-2.1.0.exe
             build/StartPageBuilder-win-x64.zip
             build/SHA256SUMS.txt
   release:
     needs: package
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: windows-release
+          name: StartPageBuilder-2.1.0-Windows
       - name: Publish versioned installer and portable ZIP
         env:
           GH_TOKEN: ${{ github.token }}
@@ -52,5 +52,5 @@ jobs:
           set -eu
           sed -i 's/\r$//' SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          if gh release view v2.0.0 >/dev/null 2>&1; then echo "Version already published. Keep existing assets."; exit 0; fi
-          gh release create v2.0.0 --target "$GITHUB_SHA" --title "Start Page Builder 2.0.0" --notes "Windows x64. Download Setup for a per-user installation or the portable ZIP. Unsigned build. Libraries are kept separately under Documents." StartPageBuilder-Setup-*.exe StartPageBuilder-win-x64.zip SHA256SUMS.txt
+          if gh release view v2.1.0 >/dev/null 2>&1; then echo "Version already published. Keep existing assets."; exit 0; fi
+          gh release create v2.1.0 --target "$GITHUB_SHA" --title "Start Page Builder 2.1.0" --notes "Windows x64. Download Setup for a per-user installation or the portable ZIP. Unsigned build. Libraries are kept separately under Documents." StartPageBuilder-Setup-*.exe StartPageBuilder-win-x64.zip SHA256SUMS.txt

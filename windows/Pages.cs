@@ -100,14 +100,11 @@ partial class StartPage {
     }
     static object LibraryAction(Map m,string op){
         if(op=="choose"){
-            using(var picker=new FolderBrowserDialog{Description="Choose a trusted folder for your start pages",SelectedPath=Home})
-            using(var owner=new Form{TopMost=true,Opacity=0,ShowInTaskbar=false}){
-                owner.Show();
-                if(picker.ShowDialog(owner)!=DialogResult.OK)return false;
-                Library(picker.SelectedPath);
-                Save(Preferences,new{folder=Home});
-                return true;
-            }
+            string next=PickFolder("Choose a trusted folder for your start pages",Home);
+            if(next=="")return false;
+            Library(next);
+            var prefs=Load(Preferences);prefs["folder"]=Home;Save(Preferences,prefs);
+            return true;
         }
         if(op=="preview"){
             string dir=Path.Combine(Path.GetTempPath(),"StartPageBuilder-"+NewId());
