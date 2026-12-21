@@ -4,6 +4,12 @@ This file contains the stage-by-stage history for Personal Start Page Creator.
 
 The project uses informal stage numbers rather than packaged software releases. Keep the newest stage at the top.
 
+## Windows 2.2.3
+
+- The app now has its own icon in Explorer, the Start menu, the taskbar, the title bar and the installer.
+- Website checks run automatically on pushes and pull requests to main. Windows builds run on pull requests that touch the app.
+- Added .gitattributes so Windows checkouts keep LF line endings and the example check no longer reports false changes.
+
 ## Windows 2.2.2
 
 - Added optional Deep Check for one link or all filtered results, with isolated rendering and review evidence in reports.

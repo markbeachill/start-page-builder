@@ -151,8 +151,11 @@ partial class StartPage {
         finally{checking=false;}
     }
     static void RunDesktop(string config){
-        using(Window=new Form{Text="Start Page Builder 2.2.2",Width=1380,Height=900,StartPosition=FormStartPosition.CenterScreen,MinimumSize=new System.Drawing.Size(750,540)})
+        using(Window=new Form{Text="Start Page Builder 2.2.3",Width=1380,Height=900,StartPosition=FormStartPosition.CenterScreen,MinimumSize=new System.Drawing.Size(750,540)})
         using(View=new WebView2{Dock=DockStyle.Fill}){
+            // The same multi-size icon is the EXE's Win32 icon (Explorer, shortcuts) and the window's icon (title bar, taskbar, Alt+Tab).
+            using(var icon=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico"))
+                if(icon!=null)Window.Icon=new System.Drawing.Icon(icon);
             Window.Controls.Add(View);
             Window.Shown+=(s,e)=>Initialise(Path.Combine(config,"WebView2"));
             Window.FormClosing+=CheckClose;
