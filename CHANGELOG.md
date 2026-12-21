@@ -4,6 +4,13 @@ This file contains the stage-by-stage history for Personal Start Page Creator.
 
 The project uses informal stage numbers rather than packaged software releases. Keep the newest stage at the top.
 
+## Windows 2.1.0
+
+- Moved to one WebView2 window with embedded resources. Removed the launcher and HTTP listener.
+- Publish locations have separate folder and filename controls, an exact path preview and an edit action. Repeated publication updates the chosen file with backup and external-change detection.
+- Preserved existing paths, including deliberately numbered pages. The folder picker and export dialogue now belong to the main window.
+- Added tests for re-publishing from My Start Pages when both index.html and index (1).html exist.
+
 ## Windows 2.0.0
 
 - Added a per-user installer built and tested in GitHub Actions.

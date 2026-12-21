@@ -1,25 +1,20 @@
-# Start Page Builder 2.0 for Windows
+# Start Page Builder 2.1.0 for Windows
 
-Install the per-user Setup package or extract the portable ZIP. The app needs 64-bit Windows 10 or 11, .NET Framework 4.8 and a modern browser. Edge is recommended. The binaries are unsigned. Verify against SHA256SUMS.txt from the same GitHub release.
+Extract the downloaded build ZIP. Close both windows of the old 2.0 app, including its launcher. Run StartPageBuilder-Setup-2.1.0.exe to upgrade, or extract the inner StartPageBuilder-win-x64.zip into a fresh folder and run StartPageBuilder.exe alongside the bundled DLLs. The installer and portable app are unsigned. Check the package hashes against SHA256SUMS.txt. Requirements are 64-bit Windows 10 or 11, .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. If missing, install the Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/.
 
-## Start with your library
+The editor and My Start Pages now run in one window. No local web server or launcher is needed. Closing the window ends the app. Existing libraries, backups and settings are retained. The default library is Documents / Start Page Builder. Keep a backup of the complete library including hidden files.
 
-Your library is a folder of start pages. It defaults to Documents / Start Page Builder. Change library remembers another trusted folder. Keep the launcher running while you edit. Close it when finished to stop the local service and clean up temporary previews.
+## Publish from My Start Pages
 
-Choose New page to start with a template, a blank page or a copy. Import page accepts previous HTML exports and JSON files. Existing portable-preview projects appear automatically when you open their original library. Save each once to generate its library HTML. Other HTML in the folder is listed separately for import as a copy.
+1. Click Publish beside your page. Check any existing paths. If a previous location ends in a name like index (1).html, choose Edit location and enter index.html if that is the intended destination. No existing files are renamed automatically.
+2. To add a file location choose Add location, Browse, then choose a folder and review the filename and complete path. Save location does not write the page yet.
+3. Tick the location, then choose Publish selected. Check the full path and confirm the first replacement. Later file publications reuse the exact path without another prompt unless the file was changed, removed, or the association was changed. External changes require confirmation. Unchanged output is skipped.
+4. Use Undo in the location list to restore the previous contents. No previous version exists for a newly created file. Git and GitHub publication still ask before sending changes.
 
-Use Edit for sections and links. Expand Appearance to adjust title, columns and colours. Resources are reusable templates, sections, links and colour palettes. Check for new resources on the opening screen. Review tracked link changes inside Resources. Old exports without tracking remain editable.
-
-Save writes a standalone HTML file plus editable data including excluded links. F5 previews current edits without saving. Open launches the saved file. More on a page includes rename, settings, duplicate, HTML and JSON export, previous versions and delete. Review a backup in the editor and save to restore it. Deleted files move into Deleted pages and can be reimported. Published copies are unaffected.
-
-New libraries keep metadata in a hidden .builder folder. Existing portable libraries keep their original subfolders. Back up the entire library, including hidden files, and keep it private. Documents may be redirected to OneDrive. Uninstalling leaves library files in place.
-
-## Publishing
-
-Choose Publish beside a saved page to add a local file, a synced folder, USB, network or repository location. Choose a location outside the library folder. Save & publish sends to enabled locations. Automatic publishing is off by default and can be enabled per page. Review each file confirmation. Undo restores the last backed-up destination content. A new file has no earlier version.
+Save updates the local library HTML and editable settings, including excluded links. F5 previews current edits without saving. Open launches the saved file. More includes rename, settings, duplication, independent HTML and JSON exports, backups and deletion. Deleted pages can be reimported. New libraries keep metadata in .builder. Earlier portable libraries retain their existing subfolders. Documents may be redirected to OneDrive.
 
 Local Git uses Git for Windows in Program Files, a configured identity and a trusted checkout on a named branch. Push requires origin and the remote branch to match HEAD. After a failed push inspect the local commit and sync before retrying. Direct GitHub publishing requires GitHub CLI in Program Files, gh auth login and permission to update the selected branch. Maximum direct upload size is 1 MB. Public repositories expose all published links.
 
-## Building
+## Build
 
-Run node tools/build-library.js, node tools/test-workspace.js and windows/package.ps1 in PowerShell with Inno Setup 6.3 or later. The Windows workflow builds and tests both packages and publishes the versioned release from main. For another release update the version in setup.iss, the release job and the website. Existing releases are never overwritten.
+Run node tools/build-library.js --check and node tools/test-workspace.js, then windows/package.ps1 on Windows with NuGet CLI and Inno Setup 6.3 or newer. Set SPB_BROWSER_TEST=1 for the disposable WebView2 integration test. Branch builds create download artifacts only. Release publication requires a manual main-branch workflow run.

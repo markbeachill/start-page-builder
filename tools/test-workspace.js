@@ -23,14 +23,17 @@ async function test(desktop){
   document.getElementById=k=>nodes[k]??=new Element();
   document.createElement=()=>new Element();document.body=new Element();document.documentElement=new Element();
   const ctx=vm.createContext({console,document,structuredClone,crypto,URLSearchParams,Option:Element,
-    location:{hostname:desktop?"127.0.0.1":"example.org",hash:desktop?"#"+"c".repeat(64):"",search:"?template=workplace"},
+    location:{origin:desktop?"https://start-page.invalid":"https://example.org",search:"?template=workplace"},
     localStorage:{getItem:()=>null,setItem(){}},requestAnimationFrame:fn=>fn(),setTimeout,
     prompt:()=> "Sample.html",confirm:()=>true,alert:m=>{throw Error(m)},addEventListener(){},
-    fetch:async(url,options)=>{
-      if(url==="library.json")return {json:async()=>library};
-      const body=JSON.parse(options.body);calls.push(body);
-      return {ok:true,json:async()=>({value:({library,preferences:{folder:"Sample"},loose:[],list:[],personal:[],targets:{},save:"saved"})[body.op]})};
-    }});
+    fetch:async()=>({json:async()=>library}),
+    chrome:{webview:{
+      addEventListener(_,fn){this.receive=fn},
+      postMessage(body){
+        calls.push(body);
+        this.receive({data:{ticket:body.ticket,value:({library,preferences:{folder:"Sample"},loose:[],list:[],personal:[],targets:{},save:"saved"})[body.op]}});
+      }
+    }}});
   ctx.window=ctx;
   for(const script of scripts)vm.runInContext(script,ctx);
   await new Promise(r=>setImmediate(r));

@@ -1,4 +1,3 @@
-using System.Net.Sockets;
 using System;
 using System.IO;
 using System.IO.Compression;
@@ -18,8 +17,7 @@ partial class StartPage {
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength=8000000 };
     static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
     static readonly Dictionary<string,byte[]> Site = new Dictionary<string,byte[]>();
-    static readonly string Key = Guid.NewGuid().ToString("N")+Guid.NewGuid().ToString("N");
-    static string Root, Origin;
+    static string Root;
     static bool Testing;
     static string PathOf(string relative){return Path.Combine(Root,relative);}
     static string Get(Map m,string k){return m.ContainsKey(k)?Convert.ToString(m[k]):"";}
@@ -103,10 +101,6 @@ partial class StartPage {
         sha=Get(obj,"sha");
         return Convert.FromBase64String(Get(obj,"content"));
     }
-    static bool Ask(string msg){
-        return MessageBox.Show(msg,"Start Page Builder",MessageBoxButtons.YesNo,MessageBoxIcon.Question,
-            MessageBoxDefaultButton.Button2,MessageBoxOptions.DefaultDesktopOnly)==DialogResult.Yes;
-    }
     static string Label(Map d){
         return Get(d,"kind")=="github"?Get(d,"repo")+" @ "+Get(d,"branch")+" / "+Get(d,"path"):Get(d,"path")+" ("+Get(d,"kind")+")";
     }
@@ -128,10 +122,15 @@ partial class StartPage {
         var old=remote?Remote(d,out sha):Read(path);
         string prior=Hash(old), next=Hash(data);
         if(prior==next){d["hash"]=next;return "Already identical";}
-        string warning=prior!=Get(d,"hash")?"\nNew destination or external changes detected. Check before replacing.\n":"";
-        if(!Testing&&!Ask((rollback?"Restore previous version to ":"Publish to ")+Label(d)+"?\n"+warning+
-           (git?"\nOnly use a trusted repository. Branch: "+Get(d,"branch"):"")+
-           (remote||kind=="push"?"\nThis may publish your personal links publicly.":"")))throw new Exception("Cancelled");
+        if(NeedsReview(d,prior,rollback)){
+            var warning=old==null?"Create this page?":Get(d,"hash")!=""&&prior!=Get(d,"hash")
+                ?"The file changed outside this app. Back up and replace it?":"Back up and replace this file?";
+            if(rollback)warning="Restore the previous version? The current file will be backed up.";
+            if(!Ask(warning+"\n\n"+Label(d)+
+                (kind=="copy"?"\n\nFuture publications to this location will replace it without asking unless the file changes externally.":"")+
+                (git?"\nBranch: "+Get(d,"branch"):"")+
+                (remote||kind=="push"?"\nThis may publish your personal links publicly.":"")))throw new Exception("Cancelled");
+        }
         if(old!=null)File.WriteAllBytes(PathOf("Backups/"+prior+".bak"),old);
         if(remote){
             var body=new Map{{"message","Update start page "+path},{"branch",Get(d,"branch")},{"content",Convert.ToBase64String(data)}};
@@ -145,6 +144,7 @@ partial class StartPage {
                 if(kind=="push")Git(dir,"push","origin","HEAD:refs/heads/"+Get(d,"branch"));
             }
         }
+        if(kind=="copy"&&Get(d,"association")!="")File.WriteAllText(ApprovalFile(d),next);
         d["hash"]=next;
         if(old!=null)d["backup"]=prior;
         d["time"]=DateTime.Now.ToString("g");
@@ -154,6 +154,13 @@ partial class StartPage {
         string op=Get(m,"op"), id=Get(m,"id");
         if(m.ContainsKey("folder")&&Get(m,"folder")!=Home)throw new Exception("Library changed. Reopen the application.");
         if(new[]{"choose","preferences","loose","readHtml","preview","deleted"}.Contains(op))return LibraryAction(m,op);
+        if(op=="export")return Export(m);
+        if(op=="pickFolder"){
+            string start=Get(m,"start");
+            var picked=PickFolder("Choose a folder for the published HTML page",Directory.Exists(start)?start:Home);
+            if(picked!="")SelectedFolder=picked;
+            return picked;
+        }
         string library=PathOf("Library/catalog.json");
         if(op=="library")return Load(library);
         if(op=="update"){
@@ -173,37 +180,13 @@ partial class StartPage {
             if(!new[]{"Templates","Sections","Links","Themes"}.Contains(type))throw new Exception("Unknown type");
             Save(PathOf("My Library/"+type+"/"+NewId()+".json"),m["data"]);return true;
         }
-        if(op=="folders"){Process.Start("explorer.exe","\""+Root+"\"");return true;}
+        if(op=="folders"){Process.Start("explorer.exe","\""+Home+"\"");return true;}
         string project=PathOf("Projects/"+Id(id)+".json"), state=PathOf("Deployment/"+Id(id)+".json");
         if(op=="save")return StorePage(m,project);
         if(new[]{"open","trash","history","revision","log"}.Contains(op))return PageAction(m,op,id,project);
         var targets=Load(state);
         if(op=="targets")return targets;
-        if(op=="add"){
-            string kind=Get(m,"kind");
-            var dest=new Map{{"kind",kind}};
-            if(kind=="github"){
-                dest["repo"]=Get(m,"repo");dest["path"]=Get(m,"path");dest["branch"]=Get(m,"branch");Api(dest);
-            }else{
-                if(!new[]{"copy","commit","push"}.Contains(kind))throw new Exception("Invalid destination");
-                using(var dlg=new SaveFileDialog{Filter="Start page|*.html;*.htm",FileName="index.html",OverwritePrompt=false,RestoreDirectory=true,InitialDirectory=Home}){
-                    using(var owner=new Form{TopMost=true,Opacity=0,ShowInTaskbar=false}){
-                        owner.Show();
-                        if(dlg.ShowDialog(owner)!=DialogResult.OK)return targets;
-                    }
-                    if(String.Equals(Path.GetDirectoryName(dlg.FileName),Home,StringComparison.OrdinalIgnoreCase))
-                        throw new Exception("The library already contains your saved HTML. Pick a separate publish location.");
-                    dest["path"]=dlg.FileName;
-                    if(kind!="copy"){
-                        if(!Ask("Use this trusted Git checkout? "+dlg.FileName))return targets;
-                        var branch=Git(Path.GetDirectoryName(dlg.FileName),"branch","--show-current");
-                        if(branch=="")throw new Exception("Select a named branch.");
-                        dest["branch"]=branch;
-                    }
-                }
-            }
-            targets[NewId()]=dest;Save(state,targets);return targets;
-        }
+        if(op=="add")return SetLocation(m,targets,state);
         string key=Id(Get(m,"key"));
         if(op=="toggle"){
             var target=(Map)targets[key];target["disabled"]=!true.Equals(target.ContainsKey("disabled")?target["disabled"]:false);
@@ -214,7 +197,10 @@ partial class StartPage {
         var d=(Map)targets[key];
         string result;
         try{
-            var bytes=op=="deploy"?Utf8.GetBytes(Get(m,"html")):Read(PathOf("Backups/"+Get(d,"backup")+".bak"));
+            if(Get(Load(project),"version")!=Get(m,"version"))throw new Exception("Page changed. Reopen before publishing.");
+            if(op=="deploy"&&true.Equals(d.ContainsKey("disabled")?d["disabled"]:false))throw new Exception("Location is disabled.");
+            d["association"]=id+"-"+key;
+            var bytes=op=="deploy"?PageBytes(m):Read(PathOf("Backups/"+Get(d,"backup")+".bak"));
             if(bytes==null||!Utf8.GetString(bytes).Contains("spb-menu-config")&&op=="deploy")throw new Exception("Missing page");
             if(op=="rollback"&&Hash(bytes)!=Get(d,"backup"))throw new Exception("Backup changed");
             result=Deploy(d,bytes,op=="rollback");
@@ -224,47 +210,6 @@ partial class StartPage {
         Save(state,targets);
         File.AppendAllText(PathOf("Deployment/"+id+".log"),Json.Serialize(new{date=DateTime.Now,target=Label(d),result})+Environment.NewLine);
         return result;
-    }
-    static void Serve(TcpListener server){
-        var client=server.AcceptTcpClient();
-        var worker=new Thread(()=>{
-            using(client)try{
-                client.ReceiveTimeout=12000;client.SendTimeout=12000;
-                var stream=client.GetStream();
-                var raw=new StringBuilder();
-                while(raw.Length<16384){
-                    int c=stream.ReadByte();if(c<0)return;raw.Append((char)c);
-                    if(c==10&&raw.Length>=4&&raw.ToString(raw.Length-4,4)=="\r\n\r\n")break;
-                }
-                if(raw.Length>=16384)return;
-                var lines=raw.ToString().Split(new[]{"\r\n"},StringSplitOptions.RemoveEmptyEntries);
-                var request=lines[0].Split(' ');
-                if(request.Length!=3||!request[1].StartsWith("/"))return;
-                var headers=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
-                foreach(string l in lines.Skip(1)){
-                    int i=l.IndexOf(':');if(i<1)return;
-                    headers.Add(l.Substring(0,i),l.Substring(i+1).Trim());
-                }
-                if("http://"+headers["Host"]!=Origin||headers.ContainsKey("Transfer-Encoding"))return;
-                string path=request[1].Substring(1),type="application/json",status="200 OK";
-                byte[] bytes;
-                if(request[0]=="GET"&&Site.TryGetValue(path,out bytes)){
-                    type=path.EndsWith(".html")?"text/html":path.EndsWith(".js")?"text/javascript":path.EndsWith(".css")?"text/css":"application/json";
-                }else if(request[0]=="POST"&&path=="api"&&headers.ContainsKey("Origin")&&headers["Origin"]==Origin&&headers.ContainsKey("X-Builder")&&headers["X-Builder"]==Key){
-                    int length=int.Parse(headers["Content-Length"]);if(length<0||length>8000000)return;
-                    var buf=new byte[length];int pos=0;
-                    while(pos<length){int n=stream.Read(buf,pos,length-pos);if(n==0)return;pos+=n;}
-                    lock(Json)try{bytes=Utf8.GetBytes(Json.Serialize(new{value=Handle(Json.Deserialize<Map>(Utf8.GetString(buf)))}));}
-                    catch(Exception e){bytes=Utf8.GetBytes(Json.Serialize(new{error=e.Message}));}
-                }else{status="403 Forbidden";bytes=new byte[0];}
-                string response="HTTP/1.1 "+status+"\r\nContent-Type: "+type+"; charset=utf-8\r\nContent-Length: "+bytes.Length+
-                    "\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\n"+
-                    "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action https://www.google.co.uk https://www.google.com https://www.bing.com https://duckduckgo.com\r\n\r\n";
-                var prefix=Encoding.ASCII.GetBytes(response);
-                stream.Write(prefix,0,prefix.Length);stream.Write(bytes,0,bytes.Length);
-            }catch(Exception ex){Debug.WriteLine(ex.Message);}
-        });
-        worker.SetApartmentState(ApartmentState.STA);worker.IsBackground=true;worker.Start();
     }
     [STAThread] static void Main(string[] args){
         try{
@@ -288,45 +233,18 @@ partial class StartPage {
                 }
             }
             Library(Root);
-            {
-                var server=new TcpListener(IPAddress.Loopback,0);
-                server.Start();Origin="http://127.0.0.1:"+((IPEndPoint)server.LocalEndpoint).Port;
-                if(args.Contains("--test")){Test(server);return;}
-                var url=Origin+"/builder.html#"+Key;
-#if UI_TEST
-                Console.WriteLine(url);
-                while(true)Serve(server);
-#else
-                var edge=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),@"Microsoft\Edge\Application\msedge.exe");
-                if(File.Exists(edge))Process.Start(edge,"--app="+url);else Process.Start(url);
-                var stop=new Thread(()=>{using(var f=new Form{Text="Start Page Builder",Width=396,Height=155,StartPosition=FormStartPosition.CenterScreen}){
-                    var btn=new Button{Text="Open My Start Pages",Dock=DockStyle.Bottom,Height=36};
-                    btn.Click+=(s,e)=>Process.Start(url);
-                    f.Controls.Add(new Label{Text="Keep this window open while editing. Close it to stop the local app. Save your pages before closing.",Dock=DockStyle.Fill,Padding=new Padding(12)});
-                    f.Controls.Add(btn);Application.Run(f);
-                }server.Stop();Cleanup();});
-                stop.SetApartmentState(ApartmentState.STA);stop.Start();
-                while(stop.IsAlive)try{Serve(server);}catch(SocketException){break;}catch(InvalidOperationException){break;}
-#endif
-            }
+            if(args.Contains("--test"))Test();
+            else RunDesktop(config);
         }catch(Exception e){if(Testing){Console.Error.WriteLine(e);Environment.ExitCode=1;return;}MessageBox.Show(e.Message,"Start Page Builder");}
     }
-    static void Test(TcpListener server){
+    static void Test(){
         if(!Site.ContainsKey("assets/workspace.js"))throw new Exception("Missing workspace");
         string p=PathOf("Start Pages/test.html");
         Write(p,Utf8.GetBytes("first"),"absent");
         var hash=Hash(Read(p));Write(p,Utf8.GetBytes("second"),hash);
         if(File.ReadAllText(PathOf("Backups/"+hash+".bak"))!="first")throw new Exception("Backup");
         try{Write(p,new byte[0],hash);throw new Exception("Conflict not detected");}catch(Exception e){if(!e.Message.StartsWith("File changed"))throw;}
-        var t=new Thread(()=>{for(int i=0;i<3;i++)Serve(server);});
-        t.IsBackground=true;t.Start();
-        using(var w=new WebClient()){
-            w.Proxy=null;ServicePointManager.Expect100Continue=false;
-            if(!w.DownloadString(Origin+"/builder.html").Contains("workspace.js"))throw new Exception("UI");
-            try{w.UploadString(Origin+"/api","{}");throw new Exception("Access check");}catch(WebException e){if(((HttpWebResponse)e.Response).StatusCode!=HttpStatusCode.Forbidden)throw;}
-            w.Headers["Origin"]=Origin;w.Headers["X-Builder"]=Key;
-            if(!w.UploadString(Origin+"/api","{\"op\":\"library\"}").Contains("typical-uk-user"))throw new Exception("Catalogue");
-        }
+        CheckPublish();
         string id=NewId();
         var model=new Map{{"id",id},{"op","save"},{"html","<!DOCTYPE html><!--spb-menu-config-->"},{"data",new Map{{"title","Sample"},{"filename","Sample.html"}}}};
         var first=(string)Handle(model);

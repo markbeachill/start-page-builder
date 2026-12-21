@@ -42,3 +42,8 @@
 .windows body[aria-busy=true] button{pointer-events:none;opacity:.65}
 .windows body[aria-busy=true]{cursor:progress}
 .windows body[aria-busy=true] #status:before{content:"Working… ";font-weight:700}
+
+.location-fields{padding:8px 0 18px}
+.location-fields>button{margin:0 22px 8px}
+.location-fields input[readonly]{background:#edf5fa}
+.exact-path{display:block;overflow-wrap:anywhere;color:#075648;background:#e3f5ec;border-radius:6px;margin:14px 22px;padding:14px;font:15px/1.45 Consolas,monospace}

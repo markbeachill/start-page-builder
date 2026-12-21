@@ -109,6 +109,7 @@ let renderQueued = false;
 let renderQueuedMode = "all";
 function getCurrentState(){ return projectToInternalState(project); }
 function downloadBlob(content, filename, type){
+  if(Workspace.desktop)return Workspace.exportFile(content,filename).catch(e=>alert(e.message));
   const blob = new Blob([content], {type});
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
