@@ -226,7 +226,7 @@ const Workspace = (()=>{
     initialiseEvents();
     if(!desktop)await loadTemplate(false);
     personal=desktop?await call("personal"):JSON.parse(localStorage.getItem(storage)||"[]");
-    if(desktop)await Desktop.start({el,act,box,button,page,row,call,browse,uid,update});
+    if(desktop)await Desktop.start({el,act,box,button,page,row,call,browse,uid,update,resources:()=>library.items.map(t=>({id:t.code,data:templateFiles[t.code]}))});
   }
     return {start,detach,desktop,exportFile:(content,filename)=>call("export",{content,filename}),track:()=>{if(desktop)Desktop.track()},imported:()=>{if(desktop)Desktop.imported()}};
 })();

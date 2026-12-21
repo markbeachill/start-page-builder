@@ -2,7 +2,7 @@
 const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
 const library=JSON.parse(fs.readFileSync("docs/library.json"));
 const html=fs.readFileSync("docs/builder.html","utf8");
-const scripts=["start-page-renderer","builder-editor","desktop","workspace"].map(s=>fs.readFileSync("docs/assets/"+s+".js","utf8"));
+const scripts=["start-page-renderer","builder-editor","link-report","link-manager","desktop","workspace"].map(s=>fs.readFileSync("docs/assets/"+s+".js","utf8"));
 class Element {
   constructor(){this.children=[];this.style={setProperty(){}};this.classList={toggle(){},add(){},remove(){}};this.dataset={};this.value=""}
   addEventListener(event,fn){this["on"+event]=fn}
@@ -22,7 +22,7 @@ async function test(desktop){
   const nodes={},calls=[],document=new Element();
   document.getElementById=k=>nodes[k]??=new Element();
   document.createElement=()=>new Element();document.body=new Element();document.documentElement=new Element();
-  const ctx=vm.createContext({console,document,structuredClone,crypto,URLSearchParams,Option:Element,
+  const ctx=vm.createContext({console,document,setInterval:()=>{},structuredClone,crypto,URLSearchParams,Option:Element,
     location:{origin:desktop?"https://start-page.invalid":"https://example.org",search:"?template=workplace"},
     localStorage:{getItem:()=>null,setItem(){}},requestAnimationFrame:fn=>fn(),setTimeout,
     prompt:()=> "Sample.html",confirm:()=>true,alert:m=>{throw Error(m)},addEventListener(){},

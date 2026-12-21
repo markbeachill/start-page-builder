@@ -153,6 +153,8 @@ partial class StartPage {
     static object Handle(Map m){
         string op=Get(m,"op"), id=Get(m,"id");
         if(m.ContainsKey("folder")&&Get(m,"folder")!=Home)throw new Exception("Library changed. Reopen the application.");
+        if(op.StartsWith("links"))return LinkAction(m,op);
+        if(op=="choose"&&scan!=null&&!scan.done)throw new Exception("Stop the link check before switching libraries.");
         if(new[]{"choose","preferences","loose","readHtml","preview","deleted"}.Contains(op))return LibraryAction(m,op);
         if(op=="export")return Export(m);
         if(op=="pickFolder"){
@@ -244,6 +246,7 @@ partial class StartPage {
         var hash=Hash(Read(p));Write(p,Utf8.GetBytes("second"),hash);
         if(File.ReadAllText(PathOf("Backups/"+hash+".bak"))!="first")throw new Exception("Backup");
         try{Write(p,new byte[0],hash);throw new Exception("Conflict not detected");}catch(Exception e){if(!e.Message.StartsWith("File changed"))throw;}
+        LinkProbe.Test();
         CheckPublish();
         string id=NewId();
         var model=new Map{{"id",id},{"op","save"},{"html","<!DOCTYPE html><!--spb-menu-config-->"},{"data",new Map{{"title","Sample"},{"filename","Sample.html"}}}};

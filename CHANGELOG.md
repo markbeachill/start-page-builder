@@ -4,6 +4,12 @@ This file contains the stage-by-stage history for Personal Start Page Creator.
 
 The project uses informal stage numbers rather than packaged software releases. Keep the newest stage at the top.
 
+## Windows 2.2.0
+
+- Added Link Manager for library pages, current edits and installed resources, with public web checks, local history, redirects, duplicates, filtering and offline reports.
+- Added explicitly selected URL corrections and undo, independent of publishing.
+- Added the weekly and manual public resource report workflow. It cannot edit templates or personal libraries.
+
 ## Windows 2.1.0
 
 - Moved to one WebView2 window with embedded resources. Removed the launcher and HTTP listener.

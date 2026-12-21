@@ -1,8 +1,20 @@
-# Start Page Builder 2.1.0 for Windows
+# Start Page Builder 2.2.0 for Windows
 
-Extract the downloaded build ZIP. Close both windows of the old 2.0 app, including its launcher. Run StartPageBuilder-Setup-2.1.0.exe to upgrade, or extract the inner StartPageBuilder-win-x64.zip into a fresh folder and run StartPageBuilder.exe alongside the bundled DLLs. The installer and portable app are unsigned. Check the package hashes against SHA256SUMS.txt. Requirements are 64-bit Windows 10 or 11, .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. If missing, install the Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/.
+Extract the downloaded build ZIP. Close the previous version before upgrading. Run StartPageBuilder-Setup-2.2.0.exe to upgrade, or extract the inner StartPageBuilder-win-x64.zip into a fresh folder and run StartPageBuilder.exe alongside the bundled DLLs. The installer and portable app are unsigned. Check the package hashes against SHA256SUMS.txt. Requirements are 64-bit Windows 10 or 11, .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. If missing, install the Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/.
 
 The editor and My Start Pages now run in one window. No local web server or launcher is needed. Closing the window ends the app. Existing libraries, backups and settings are retained. The default library is Documents / Start Page Builder. Keep a backup of the complete library including hidden files.
+
+## Link Manager
+
+Exclude confidential links before checking. Windows runs curl.exe directly and addresses may appear in local process logs.
+
+Choose Link Manager on My Start Pages for the complete saved library, use Check links beneath a page name for a single page, or select More → Check links in the editor to include unsaved changes. Choose pages to limit the scope. Official resources can be inspected without changing the installed templates.
+
+Select Check selected pages to start. Public websites receive requests from your PC. The app uses Windows curl.exe without browser login details and skips local files, IP literals, nonstandard ports, private addresses, and some sensitive URLs. Exclude confidential links before scanning. Do not check links that trigger actions. Direct public IPv4 access is required. DNS errors, access restrictions, certificate errors and timeouts need review and may reflect a network policy. A successful response does not prove the page contains what you expected.
+
+Use Details to inspect destinations and check history or open a link manually. Ignore an address for the next run, 30 days, indefinitely or by hostname. Select Replace or Review move to test a proposed address and tick individual occurrences. No changes are applied without approval. Saved corrections create backups and leave published copies untouched, including for automatic publishing. Undo corrections reverses the last group during this session, skipping pages since edited. For older changes use More → Backups. Changes to the current editor are unsaved and use editor Undo.
+
+Export results writes the filtered view to HTML, CSV or JSON. The HTML report is sortable and searchable. Reports and the local LinkManager.json cache may contain private URLs. Settings controls the timeout, one retry, inclusion of excluded links and optional daily, weekly or monthly checks while My Start Pages is open. Scheduling is off initially. There is no background service.
 
 ## Publish from My Start Pages
 

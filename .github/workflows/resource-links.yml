@@ -1,0 +1,34 @@
+name: Check resource links
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [windows-2.2]
+    paths: ['.github/workflows/resource-links.yml','windows/LinkProbe.cs','tools/resource-report.cjs','tools/ResourceCheck.cs']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/build-library.js --check
+      - name: Read catalogue URLs
+        run: node tools/resource-report.cjs ${{ github.event_name == 'push' && 'sample' || 'prepare' }}
+      - name: Check public addresses
+        run: |
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo ${{ github.event_name == 'push' && '/define:SAMPLE' || '/define:CATALOGUE' }} /target:exe /platform:x64 /out:build\ResourceCheck.exe /r:System.Web.Extensions.dll windows\LinkProbe.cs tools\ResourceCheck.cs
+          if ($LASTEXITCODE) { throw "Compiler failed" }
+          & ./build/ResourceCheck.exe
+      - name: Produce reports
+        run: node tools/resource-report.cjs ${{ github.event_name == 'push' && 'verify-sample' || 'report' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resource-link-reports
+          path: build/reports/
+          retention-days: 30
