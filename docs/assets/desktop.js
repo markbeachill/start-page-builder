@@ -418,7 +418,9 @@ const Desktop=(()=>{
     const r=row("Start Page Builder "+version,"Create personal browser start pages, keep them in a library folder and publish copies where you need them.");
     const links=make("p",el("records"),"hint");
     link(links,"Website",Website);links.append(" · ");
-    link(links,"Windows download",Website+"windows.html");links.append(" · ");
+    link(links,"Windows app guide",Website+"windows.html");links.append(" · ");
+    link(links,"What’s new",Website+"windows-whats-new.html");links.append(" · ");
+    link(links,"Install help",Website+"windows-install.html");links.append(" · ");
     link(links,"Source and releases","https://github.com/markbeachill/start-page-builder");
     button("Check for updates",updates,el("bar"));
     return r;
@@ -434,7 +436,8 @@ const Desktop=(()=>{
       if(newer(app.latest,app.version)){
         appUpdate=app;
         const r=row("App: version "+app.latest+" is available","You have "+app.version+". Download and run the new Setup. Your pages stay in your library folder.");
-        link(r,"Download "+app.latest,Website+"windows.html");
+        link(r,"Download "+app.latest,Website+"windows.html#download");r.append(" ");
+        link(r,"What’s new",Website+"windows-whats-new.html#v"+app.latest);
       }else row("App: up to date","You have the latest version, "+app.version+".");
     }else row("App: couldn't check",appError||"No response from GitHub. Check your internet connection and try again.");
     if(res){
@@ -459,6 +462,8 @@ const Desktop=(()=>{
     row("Preview","F5 opens the current edit in your browser. Open uses the saved file. Temporary previews are removed when you close the app.");
     row("Link Manager","Check public web links, filter results, export reports and correct selected occurrences. Changes to saved pages are backed up and never published automatically. Editor checks include unsaved edits.");
     row("Updates","Check for updates looks for a newer version of the app and for new or corrected starter templates and links. My Start Pages shows Update available when a new app version is out.");
+    const guide=row("Online guide","Step-by-step help for your library, bookmarks, GitHub publishing and installing.");
+    link(guide,"Open the Windows app guide",Website+"windows.html");
     row("Keyboard","Ctrl+S save · Ctrl+Shift+S save a copy · Ctrl+Z / Ctrl+Y undo / redo · Ctrl+F find · Ctrl+P print preview · Alt+Left return to pages · Esc close");
   }
   function moreEditor(){

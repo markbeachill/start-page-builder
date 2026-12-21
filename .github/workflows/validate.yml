@@ -33,6 +33,7 @@ jobs:
           node tools/build-library.js --check
           node tools/test-workspace.js
           node tools/test-bookmarks.cjs
+          node tools/test-site.cjs
 
       - name: Check generated examples are up to date
         run: node tools/generate-examples.js --check

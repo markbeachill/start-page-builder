@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Install help · Windows app · Personal Start Page Creator</title><link rel="stylesheet" href="assets/site.css"></head><body>
+<nav class="site-nav"><div class="site-nav-inner"><a class="brand" href="index.html">Personal Start Page Creator</a><a class="nav-link" href="templates.html">Templates</a><a class="nav-link" href="why-start-page.html">Why a start page?</a><a class="nav-link" href="ai-menu-help.html">Build with AI</a><a class="nav-link" href="github-pages.html">Publish</a><a class="nav-link" href="windows.html">Windows app</a><a class="nav-link" href="help.html">Help</a><a class="nav-cta" href="builder.html">Start building</a></div></nav>
+<main class="page">
+<nav class="sub-nav" aria-label="Windows app"><a href="windows.html">Overview</a><a href="windows-library.html">Your library</a><a href="windows-bookmarks.html">Import bookmarks</a><a href="windows-github.html">Publish to GitHub</a><a href="windows-install.html" aria-current="page">Install help</a><a href="windows-whats-new.html">What’s new</a></nav>
+<section class="hero"><span class="badge">Windows app · Install help</span><h1>Installing Start Page Builder.</h1><p>Setup installs the app for your Windows account and adds it to the Start menu. It takes under a minute. Because the installer isn’t code-signed, Windows asks you to confirm it first.</p><div class="actions"><a class="button" href="windows.html#download">Download the installer</a></div></section>
+<section class="section-title"><h2>What you need</h2></section>
+<section class="grid">
+<article class="card"><h2>Windows 10 or 11</h2><p>64-bit, which almost every PC from the last ten years is.</p></article>
+<article class="card"><h2>.NET Framework 4.8</h2><p>Already part of Windows 10 (since the May 2019 update) and Windows 11.</p></article>
+<article class="card"><h2>Microsoft Edge WebView2</h2><p>Already on most PCs. If the app opens to a blank or error window, install the <a href="https://developer.microsoft.com/microsoft-edge/webview2/">Evergreen WebView2 Runtime</a> from Microsoft.</p></article>
+</section>
+<section class="section-title"><h2>Install</h2></section>
+<section class="steps">
+<div class="step"><div><strong>Download the installer</strong><br><span class="tiny-note">Your browser may say the file “isn’t commonly downloaded”. In Edge, open the download’s <b>…</b> menu, choose <b>Keep</b>, then <b>Show more › Keep anyway</b>. In Chrome, choose <b>Keep</b>.</span></div></div>
+<div class="step"><div><strong>Run it</strong><br><span class="tiny-note">Open <code>StartPageBuilder-Setup-<i>version</i>.exe</code> from your Downloads folder.</span></div></div>
+<div class="step"><div><strong>“Windows protected your PC”</strong><br><span class="tiny-note">Microsoft Defender SmartScreen shows this for programs that aren’t signed with a paid certificate. Choose <b>More info</b>. Check the app name starts with <b>StartPageBuilder-Setup</b> and the publisher says <b>Unknown publisher</b>, then choose <b>Run anyway</b>.</span></div></div>
+<div class="step"><div><strong>Finish Setup</strong><br><span class="tiny-note">Follow the steps and open Start Page Builder from the Start menu. Your library starts in <b>Documents › Start Page Builder</b>.</span></div></div>
+</section>
+<section class="mini-grid" style="margin-top:22px">
+<article class="card"><h2>Why isn’t it signed?</h2><p>Code-signing certificates cost several hundred pounds a year, which doesn’t suit a free app. Instead, every release is built by GitHub Actions from the <a href="https://github.com/markbeachill/start-page-builder">public source code</a>, and its checksums are published with it.</p></article>
+<article class="card"><h2>Check your download</h2><p>To make sure your file is the one GitHub built, open PowerShell in your Downloads folder and run:</p><p><code>Get-FileHash .\StartPageBuilder-Setup-<i>version</i>.exe</code></p><p>The hash should match the line for that file in <code>SHA256SUMS.txt</code> on the <a href="https://github.com/markbeachill/start-page-builder/releases">release page</a>.</p></article>
+</section>
+<section class="section-title"><h2>Updating</h2><p>Choose <b>Check for updates</b> in the app. It tells you if a new version is out, with a link to download it, and offers new or corrected templates and links. My Start Pages also shows <b>Update available</b> when there’s a new version. To update, close the app and run the new Setup. Your pages, settings and backups stay where they are. See <a href="windows-whats-new.html">what’s new</a> in each version.</p></section>
+<section class="mini-grid">
+<article class="card"><h2>Portable version</h2><p>Prefer not to install? Download the <b>Portable ZIP</b>, extract it to a new folder and run <code>StartPageBuilder.exe</code>. Keep the DLL files beside it. The same requirements and SmartScreen prompt apply.</p></article>
+<article class="card"><h2>Uninstall</h2><p>Open <b>Settings › Apps › Installed apps</b>, find Start Page Builder and choose <b>Uninstall</b>. Your library folder and the pages in it are left in place.</p></article>
+</section>
+</main><footer class="site-footer">The exported start pages are standalone-friendly and work on desktop, tablet and mobile.<div class="footer-links"><a href="about.html">About</a><a href="help.html">Help</a><a href="why-start-page.html">Why start pages?</a><a href="ai-menu-help.html">Build with AI</a><a href="github-pages.html">Publish with GitHub Pages</a><a href="windows.html">Windows app</a><a href="https://github.com/markbeachill/start-page-builder">GitHub repository</a></div></footer></body></html>

@@ -4,6 +4,12 @@ This file contains the stage-by-stage history for Personal Start Page Creator.
 
 The project uses informal stage numbers rather than packaged software releases. Keep the newest stage at the top.
 
+## Unreleased
+
+- Website: a Windows app section with its own menu: overview with a feature list, Your library, Import bookmarks, Publish to GitHub (setup, updating, local Git and troubleshooting), Install help (including the "Windows protected your PC" warning) and What's new. Screenshots are rendered from the app's own interface with sample pages by tools/capture-windows-screens.cjs.
+- Every site page now links to the Windows app. tools/test-site.cjs checks navigation, local links and that What's new covers the current app version.
+- The app's About box links to the Windows app guide, What's new and Install help, and Help links to the online guide. Update available links to the release's What's new.
+
 ## Windows 2.4.0
 
 - Import bookmarks. A four-step wizard on My Start Pages (also in New page and the editor's Import links) brings in browser bookmarks: choose bookmarks, check the list, edit, then import.
