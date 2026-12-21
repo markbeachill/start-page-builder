@@ -120,6 +120,7 @@ partial class StartPage {
             if(m.ContainsKey("view")){
                 prefs["view"]=m["view"];prefs["width"]=m["width"];prefs["folder"]=Home;Save(Preferences,prefs);
             }
+            if(m.ContainsKey("search")){prefs["search"]=m["search"];Save(Preferences,prefs);}
             prefs["folder"]=Home;return prefs;
         }
         if(op=="loose"){

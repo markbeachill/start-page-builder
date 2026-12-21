@@ -15,7 +15,7 @@ partial class StartPage {
     const string Origin="https://start-page.invalid/";
     const string Editor=Origin+"builder.html";
     // The app version shown in the title bar and About box, and compared with GitHub releases.
-    const string Version="2.2.3";
+    const string Version="2.3.0";
     const string Repository="markbeachill/start-page-builder";
     static Form Window;
     static WebView2 View;

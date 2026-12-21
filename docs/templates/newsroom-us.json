@@ -6,6 +6,12 @@
   "columns": 5,
   "colours": "primary",
   "showTitle": true,
+  "search": {
+    "engines": [
+      "google-com",
+      "wikipedia"
+    ]
+  },
   "sections": [
     {
       "name": "News Wires & Front Pages",

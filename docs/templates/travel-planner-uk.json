@@ -6,6 +6,12 @@
   "columns": 4,
   "colours": "primary",
   "showTitle": true,
+  "search": {
+    "engines": [
+      "google-uk",
+      "wikipedia"
+    ]
+  },
   "sections": [
     {
       "name": "Maps & Routes",

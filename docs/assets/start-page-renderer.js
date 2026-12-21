@@ -25,6 +25,26 @@ const pastelPalette = {
   red:    "#e88f96"
 };
 const allowedColours = ["blue","green","orange","purple","red"];
+// Search engines offered by the search box. A page lists the engines it offers
+// as built-in ids or {name,url} objects; the first is the one selected when the
+// page opens. %s in a URL is replaced by the encoded search words.
+const searchEngines = [
+  {id:"google-uk",  name:"Google",        label:"Google (UK) · google.co.uk", url:"https://www.google.co.uk/search?q=%s"},
+  {id:"google-com", name:"Google",        label:"Google (US) · google.com",   url:"https://www.google.com/search?q=%s"},
+  {id:"bing",       name:"Bing",          label:"Bing",                       url:"https://www.bing.com/search?q=%s"},
+  {id:"duckduckgo", name:"DuckDuckGo",    label:"DuckDuckGo",                 url:"https://duckduckgo.com/?q=%s"},
+  {id:"ecosia",     name:"Ecosia",        label:"Ecosia",                     url:"https://www.ecosia.org/search?q=%s"},
+  {id:"brave",      name:"Brave",         label:"Brave Search",               url:"https://search.brave.com/search?q=%s"},
+  {id:"startpage",  name:"Startpage",     label:"Startpage",                  url:"https://www.startpage.com/sp/search?query=%s"},
+  {id:"yahoo",      name:"Yahoo",         label:"Yahoo",                      url:"https://search.yahoo.com/search?p=%s"},
+  {id:"perplexity", name:"Perplexity",    label:"Perplexity (AI answers)",    url:"https://www.perplexity.ai/search?q=%s"},
+  {id:"wikipedia",  name:"Wikipedia",     label:"Wikipedia",                  url:"https://en.wikipedia.org/w/index.php?search=%s"},
+  {id:"youtube",    name:"YouTube",       label:"YouTube",                    url:"https://www.youtube.com/results?search_query=%s"},
+  {id:"scholar",    name:"Scholar",       label:"Google Scholar",             url:"https://scholar.google.com/scholar?q=%s"}
+];
+// Pages saved before the chooser existed searched Google UK with a Wikipedia option.
+const legacySearchEngines = ["google-uk","wikipedia"];
+const MAX_SEARCH_ENGINES = 6;
 const allowedColourStyles = ["primary","pastel"];
 const MIN_COLUMNS = 2;
 const MAX_COLUMNS = 5;
@@ -36,6 +56,59 @@ function escapeHtml(str){
     .replace(/>/g,"&gt;")
     .replace(/"/g,"&quot;")
     .replace(/'/g,"&#39;");
+}
+function searchEngineById(id){ return searchEngines.find(e => e.id === id) || null; }
+function cleanSearchUrl(url){
+  const value = String(url || "").trim();
+  if(!/^https?:\/\/[^\s"<>]+$/i.test(value) || !value.includes("%s")) return "";
+  try{ new URL(value.replace(/%s/g, "x")); }catch(err){ return ""; }
+  return value;
+}
+function cleanSearchEngine(ref){
+  if(typeof ref === "string") return searchEngineById(ref) ? ref : null;
+  if(ref && typeof ref === "object"){
+    const url = cleanSearchUrl(ref.url);
+    const name = String(ref.name || "").trim().slice(0, 40);
+    if(url && name) return {name, url};
+  }
+  return null;
+}
+// Returns a clean {engines:[...]} or null when the page does not choose (legacy behaviour).
+function cleanSearch(value){
+  const list = Array.isArray(value) ? value : (value && Array.isArray(value.engines) ? value.engines : null);
+  if(!list) return null;
+  const seen = new Set();
+  const engines = [];
+  list.forEach(ref => {
+    const clean = cleanSearchEngine(ref);
+    if(!clean) return;
+    const key = typeof clean === "string" ? clean : clean.url;
+    if(seen.has(key) || engines.length >= MAX_SEARCH_ENGINES) return;
+    seen.add(key);
+    engines.push(clean);
+  });
+  return engines.length ? {engines} : null;
+}
+function resolveSearchEngines(search){
+  const clean = cleanSearch(search) || {engines:legacySearchEngines};
+  return clean.engines.map(ref => {
+    const e = typeof ref === "string" ? searchEngineById(ref) : ref;
+    return {name:e.name, url:e.url};
+  });
+}
+function searchEngineKey(ref){ return typeof ref === "string" ? ref : "custom:" + (ref && ref.url); }
+function isGoogleSearch(ref){ return ref === "google-uk" || ref === "google-com"; }
+// Without JavaScript the form still submits to the first engine when its URL is a
+// simple ?name=%s query.
+function searchFormFallback(url){
+  try{
+    const u = new URL(url.replace(/%s/g, "__SPB_Q__"));
+    let field = "";
+    const hidden = [];
+    u.searchParams.forEach((v, k) => { if(v === "__SPB_Q__" && !field) field = k; else hidden.push([k, v]); });
+    if(!field || u.hash || u.pathname.includes("__SPB_Q__") || hidden.some(h => h[1].includes("__SPB_Q__"))) return null;
+    return {action:u.origin + u.pathname, field, hidden};
+  }catch(err){ return null; }
 }
 function cleanColour(colour){ return allowedColours.includes(colour) ? colour : "blue"; }
 function cleanColourStyle(value){ return allowedColourStyles.includes(value) ? value : "primary"; }
@@ -170,6 +243,23 @@ body[data-spb-skin="classic"]{margin:0;padding:0;background:${bodyBg};color:${bo
 .spb-hdr-para{margin:0;line-height:160%;}
 `;
 }
+function renderSearchForm(search, autofocusAttr){
+  const engines = resolveSearchEngines(search);
+  const first = engines[0];
+  const fallback = searchFormFallback(first.url);
+  const action = fallback ? fallback.action : new URL(first.url.replace(/%s/g, "")).origin + "/";
+  const field = fallback ? fallback.field : "q";
+  const hidden = (fallback ? fallback.hidden : []).map(([k, v]) => `
+      <input type="hidden" name="${escapeHtml(k)}" value="${escapeHtml(v)}" data-spb-fallback="true">`).join("");
+  const single = engines.length === 1;
+  const placeholder = single ? `Search ${first.name}…` : "Search…";
+  const choices = single ? "" : engines.map((e, i) => `
+      <label><input type="radio" name="searchtype" value="${i}" data-spb-url="${escapeHtml(e.url)}"${i === 0 ? " checked" : ""}> ${escapeHtml(e.name)}</label>`).join("");
+  return `<form class="spb-searchbar-form" method="get" action="${escapeHtml(action)}"${single ? ` data-spb-url="${escapeHtml(first.url)}"` : ""}>
+      <input type="text" name="${escapeHtml(field)}" placeholder="${escapeHtml(placeholder)}" aria-label="Search the web"${autofocusAttr}>${hidden}${choices}
+      <button type="submit">Search</button>
+    </form>`;
+}
 function renderClassicMenuBody(menu, settings, options = {}){
   const columnCount = cleanColumnCount(settings.columns);
   ensureColumnCount(menu, columnCount);
@@ -184,12 +274,7 @@ function renderClassicMenuBody(menu, settings, options = {}){
 <div class="spb-searchbar-wrapper">
   <div class="spb-searchbar-inner">
     ${titleMarkup}
-    <form class="spb-searchbar-form" method="get" action="https://www.google.co.uk/search">
-      <input type="text" name="q" placeholder="Search…" aria-label="Search the web"${autofocusAttr}>
-      <label><input type="radio" name="searchtype" value="web" checked> Web</label>
-      <label><input type="radio" name="searchtype" value="wiki"> Wikipedia</label>
-      <button type="submit">Search</button>
-    </form>
+    ${renderSearchForm(settings.search, autofocusAttr)}
   </div>
 </div>
 <div class="spb-maincontent">
@@ -222,17 +307,30 @@ function renderClassicMenuBody(menu, settings, options = {}){
   return body;
 }
 function attachClassicMenuBehaviour(root=document, options = {}){
-  // Search form: submit a normal Google search, or append a Wikipedia site filter.
+  // Search form: send the words to the chosen engine. Each engine URL holds %s
+  // where the encoded words go; with no words, open the engine's home page.
   const form = root.querySelector(".spb-searchbar-form, .searchbar-form");
   if(form){
-    form.addEventListener("submit", function(){
+    form.addEventListener("submit", function(ev){
       const type = form.querySelector('input[name="searchtype"]:checked');
-      const q = form.querySelector('input[name="q"]');
+      const q = form.querySelector('input[type="text"]');
+      const url = (type && type.getAttribute("data-spb-url")) || form.getAttribute("data-spb-url");
+      if(url){
+        ev.preventDefault();
+        const words = q ? q.value.trim() : "";
+        let target;
+        try{ target = words ? url.split("%s").join(encodeURIComponent(words)) : new URL(url.split("%s").join("")).origin + "/"; }
+        catch(err){ return; }
+        if(form.target === "_blank") window.open(target, "_blank", "noopener");
+        else window.location.href = target;
+        return;
+      }
+      // Pages made before the search engine chooser: Web or Wikipedia via Google.
       if(type && type.value === "wiki" && q){ q.value = q.value + " site:wikipedia.org"; }
     });
 
     // Exported pages autofocus the search box. Builder preview disables this.
-    const q = form.querySelector('input[name="q"]');
+    const q = form.querySelector('input[type="text"]');
     if(options.focusSearch !== false && q && q.hasAttribute("autofocus")){
       try{ q.focus(); }catch(err){}
     }
@@ -322,6 +420,8 @@ function normaliseFriendlyProject(input){
   p.columns = cleanColumnCount(input.columns ?? input.settings?.columns ?? input.settings?.columnCount ?? DEFAULT_COLUMNS);
   p.colours = cleanColourStyle(input.colours ?? input.colourStyle ?? input.settings?.colours ?? input.settings?.colourStyle ?? "primary");
   p.showTitle = cleanShowTitle(input.showTitle ?? input.settings?.showTitle ?? true);
+  const search = cleanSearch(input.search ?? input.settings?.search);
+  if(search) p.search = search;
   p.sections = (input.sections || []).map(section => ({
     ...(section.origin ? {origin:section.origin} : {}),
     name: section.name || section.text || "Section",
@@ -346,6 +446,8 @@ function internalStateToProject(input){
   p.columns = cleanColumnCount(input.settings?.columns ?? input.menu?.columns?.length ?? DEFAULT_COLUMNS);
   p.colours = cleanColourStyle(input.settings?.colours ?? input.settings?.colourStyle ?? "primary");
   p.showTitle = cleanShowTitle(input.settings?.showTitle ?? true);
+  const search = cleanSearch(input.settings?.search);
+  if(search) p.search = search;
   const sections = [];
   (input.menu?.columns || []).forEach((col, colIndex) => {
     let current = null;
@@ -371,6 +473,8 @@ function projectToInternalState(p){
   state.settings.colours = cleanColourStyle(p.colours || "primary");
   state.settings.palette = state.settings.colours === "pastel" ? {...pastelPalette} : {...defaultPalette};
   state.settings.showTitle = cleanShowTitle(p.showTitle);
+  const search = cleanSearch(p.search);
+  if(search) state.settings.search = search;
   state.menu.columns = makeColumns(state.settings.columns);
   normaliseSectionOrder(p);
   (p.sections || []).filter(s => s.included !== false).forEach(section => {
@@ -396,6 +500,18 @@ return {
   pastelPalette,
   allowedColours,
   allowedColourStyles,
+  searchEngines,
+  legacySearchEngines,
+  MAX_SEARCH_ENGINES,
+  searchEngineById,
+  cleanSearchUrl,
+  cleanSearchEngine,
+  cleanSearch,
+  resolveSearchEngines,
+  searchEngineKey,
+  isGoogleSearch,
+  searchFormFallback,
+  renderSearchForm,
   MIN_COLUMNS,
   MAX_COLUMNS,
   DEFAULT_COLUMNS,

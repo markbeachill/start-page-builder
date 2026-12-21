@@ -84,6 +84,19 @@ function validateTemplateShape(template, filePath, catalogEntry){
   if(!renderer.allowedColourStyles.includes(template.colours)) fail(`${context}: colours must be one of ${renderer.allowedColourStyles.join(", ")}`);
   if(typeof template.showTitle !== "boolean") fail(`${context}: showTitle must be a boolean`);
   if(!Array.isArray(template.sections)) fail(`${context}: sections must be an array`);
+  if("search" in template){
+    const search = renderer.cleanSearch(template.search);
+    if(!search || JSON.stringify(search) !== JSON.stringify(template.search)) fail(`${context}: search must be {"engines":[...]} with known engine ids or {name,url} entries whose https URL contains %s`);
+  }
+  // Country templates must search their own Google: google.co.uk for UK, google.com for US.
+  const country = catalogEntry?.country || {"typical-uk-user.json":"UK","typical-us-consumer.json":"US"}[path.basename(filePath)];
+  const expectedGoogle = {UK:"google-uk", US:"google-com"}[country];
+  if(expectedGoogle){
+    const engines = template.search?.engines || [];
+    if(engines[0] !== expectedGoogle) fail(`${context}: ${country} templates must start their search engines with ${expectedGoogle}`);
+    const other = expectedGoogle === "google-uk" ? "google-com" : "google-uk";
+    if(engines.includes(other)) fail(`${context}: ${country} templates must not offer ${other}`);
+  }
 
   if(catalogEntry){
     if(template.filename !== path.basename(catalogEntry.example || "")) fail(`${context}: filename should match catalogue example basename (${catalogEntry.example})`);

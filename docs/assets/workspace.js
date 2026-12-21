@@ -232,11 +232,12 @@ const Workspace = (()=>{
       if(!desktop)throw e;
       install(await (await fetch("library.json")).json());alert("Using bundled library. "+e.message);
     }
+    if(desktop)setSearchPrefs((await call("preferences")).search);else loadStoredSearchPrefs();
     initialiseEvents();
     if(!desktop)await loadTemplate(false);
     personal=desktop?await call("personal"):JSON.parse(localStorage.getItem(storage)||"[]");
     if(desktop)await Desktop.start({el,act,box,button,page,row,call,browse,uid,update,resourceStatus,installResources,resources:()=>library.items.map(t=>({id:t.code,data:templateFiles[t.code]}))});
   }
-    return {start,detach,desktop,exportFile:(content,filename)=>call("export",{content,filename}),track:()=>{if(desktop)Desktop.track()},imported:()=>{if(desktop)Desktop.imported()}};
+    return {start,detach,desktop,preferences:params=>call("preferences",params),exportFile:(content,filename)=>call("export",{content,filename}),track:()=>{if(desktop)Desktop.track()},imported:()=>{if(desktop)Desktop.imported()}};
 })();
 Workspace.start().catch(e=>{setStatus("Unable to load workspace: "+e.message);if(Workspace.desktop)alert(e.message)});

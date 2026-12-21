@@ -1,6 +1,6 @@
-# Start Page Builder 2.2.3 for Windows
+# Start Page Builder 2.3.0 for Windows
 
-Extract the downloaded build ZIP. Close the previous version before upgrading. Run StartPageBuilder-Setup-2.2.3.exe to upgrade, or extract the inner StartPageBuilder-win-x64.zip into a fresh folder and run StartPageBuilder.exe alongside the bundled DLLs. The installer and portable app are unsigned. Check the package hashes against SHA256SUMS.txt. Requirements are 64-bit Windows 10 or 11, .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. If missing, install the Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/.
+Extract the downloaded build ZIP. Close the previous version before upgrading. Run StartPageBuilder-Setup-2.3.0.exe to upgrade, or extract the inner StartPageBuilder-win-x64.zip into a fresh folder and run StartPageBuilder.exe alongside the bundled DLLs. The installer and portable app are unsigned. Check the package hashes against SHA256SUMS.txt. Requirements are 64-bit Windows 10 or 11, .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. If missing, install the Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/.
 
 The editor and My Start Pages now run in one window. No local web server or launcher is needed. Closing the window ends the app. Existing libraries, backups and settings are retained. The default library is Documents / Start Page Builder. Keep a backup of the complete library including hidden files.
 

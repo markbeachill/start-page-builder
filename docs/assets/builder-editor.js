@@ -17,9 +17,160 @@ const {
   exportClassicStandaloneHtml,
   normaliseFriendlyProject,
   internalStateToProject,
-  projectToInternalState
+  projectToInternalState,
+  searchEngines,
+  legacySearchEngines,
+  MAX_SEARCH_ENGINES,
+  searchEngineById,
+  cleanSearchUrl,
+  cleanSearchEngine,
+  cleanSearch,
+  searchEngineKey,
+  isGoogleSearch
 } = window.StartPageRenderer;
 const STORAGE_KEY = "personalStartPageCreatorStage1";
+const SEARCH_STORAGE_KEY = "spb-search-v1";
+
+/*
+  Search engine choices
+  ---------------------
+  Each page lists the engines its search box offers (project.search). The user
+  also keeps their own engines and a default for new pages: in this browser's
+  storage on the website, and in the app's preferences on Windows.
+*/
+let searchPrefs = {custom:[], default:null};
+function setSearchPrefs(value){
+  const custom = [];
+  (value?.custom || []).forEach(ref => {
+    const e = cleanSearchEngine(ref);
+    if(e && typeof e === "object" && !custom.some(c => c.url === e.url)) custom.push(e);
+  });
+  searchPrefs = {custom, default:cleanSearch(value?.default)};
+}
+function loadStoredSearchPrefs(){
+  try{ setSearchPrefs(JSON.parse(localStorage.getItem(SEARCH_STORAGE_KEY) || "null")); }catch(err){ setSearchPrefs(null); }
+}
+async function storeSearchPrefs(){
+  if(Workspace.desktop) await Workspace.preferences({search:searchPrefs});
+  else localStorage.setItem(SEARCH_STORAGE_KEY, JSON.stringify(searchPrefs));
+}
+function browserDefaultSearch(){
+  const lang = typeof navigator !== "undefined" ? String(navigator.language || "").toLowerCase() : "";
+  return {engines:[lang === "en-gb" ? "google-uk" : "google-com", "wikipedia"]};
+}
+// The search a new page starts with: the user's default, else the template's own,
+// else Google for the browser's country. Google always follows the template's
+// country, so UK templates get google.co.uk and US templates google.com.
+function newPageSearch(template){
+  const own = cleanSearch(template?.search);
+  const base = searchPrefs.default || own || browserDefaultSearch();
+  const ownGoogle = own?.engines.find(isGoogleSearch);
+  return cleanSearch(base.engines.map(e => ownGoogle && isGoogleSearch(e) ? ownGoogle : e));
+}
+function newPageFromTemplate(template){
+  const p = normaliseFriendlyProject(structuredClone(template));
+  const search = newPageSearch(template);
+  if(search) p.search = search;
+  return p;
+}
+function engineName(ref){
+  const e = typeof ref === "string" ? searchEngineById(ref) : ref;
+  return e ? (e.label || e.name) : "";
+}
+function describeSearch(search){
+  return (cleanSearch(search)?.engines || legacySearchEngines).map(engineName).join(", ");
+}
+function pageSearchEngines(){ return (cleanSearch(project.search) || {engines:legacySearchEngines}).engines.slice(); }
+function knownSearchEngines(){
+  const list = searchEngines.map(e => e.id);
+  searchPrefs.custom.forEach(e => list.push(e));
+  pageSearchEngines().forEach(e => { if(typeof e === "object" && !list.some(x => searchEngineKey(x) === searchEngineKey(e))) list.push(e); });
+  return list;
+}
+function setPageSearch(engines, message){
+  project.search = cleanSearch(engines) || {engines:[engines[0] || "google-com"]};
+  if(message) setStatus(message);
+  renderSearchSettings();
+  schedulePreviewRender();
+}
+function renderSearchSettings(){
+  const select = document.getElementById("searchEngineInput");
+  const choices = document.getElementById("searchChoices");
+  const help = document.getElementById("searchHelp");
+  if(!select || !choices) return;
+  const page = pageSearchEngines();
+  const mainKey = searchEngineKey(page[0]);
+  const known = knownSearchEngines();
+  select.innerHTML = known.map(e => {
+    const key = searchEngineKey(e);
+    return `<option value="${escapeHtml(key)}"${key === mainKey ? " selected" : ""}>${escapeHtml(engineName(e))}${typeof e === "object" ? " (yours)" : ""}</option>`;
+  }).join("");
+  select.value = mainKey;
+  const full = page.length >= MAX_SEARCH_ENGINES;
+  choices.innerHTML = `<span class="search-choices-label">Also offer beside the box:</span>` + known
+    .filter(e => searchEngineKey(e) !== mainKey)
+    .map(e => {
+      const key = searchEngineKey(e);
+      const on = page.some(x => searchEngineKey(x) === key);
+      const mine = typeof e === "object";
+      return `<label class="search-choice"><input type="checkbox" data-search-key="${escapeHtml(key)}"${on ? " checked" : ""}${full && !on ? " disabled" : ""}> ${escapeHtml(e.name || searchEngineById(e).label)}${mine ? ` <button type="button" class="search-remove" data-remove-search="${escapeHtml(key)}" title="Remove ${escapeHtml(e.name)} from your search engines" aria-label="Remove ${escapeHtml(e.name)}">×</button>` : ""}</label>`;
+    }).join("");
+  if(help){
+    const def = searchPrefs.default ? describeSearch(searchPrefs.default) : describeSearch(browserDefaultSearch()) + " (built-in)";
+    help.textContent = `New pages start with: ${def}. Google follows the template's country: google.co.uk for UK templates, google.com for US ones. Up to ${MAX_SEARCH_ENGINES} engines per page.`;
+  }
+}
+function findKnownEngine(key){ return knownSearchEngines().find(e => searchEngineKey(e) === key) || null; }
+function onSearchEngineChange(event){
+  const main = findKnownEngine(event.target.value);
+  if(!main) return;
+  const rest = pageSearchEngines().filter(e => searchEngineKey(e) !== searchEngineKey(main));
+  setPageSearch([main, ...rest], `Search box now uses ${engineName(main)} first.`);
+}
+function onSearchChoiceInput(event){
+  const key = event.target?.getAttribute?.("data-search-key");
+  if(!key) return;
+  const engine = findKnownEngine(key);
+  if(!engine) return;
+  let page = pageSearchEngines();
+  if(event.target.checked){ if(!page.some(e => searchEngineKey(e) === key)) page.push(engine); }
+  else page = page.filter(e => searchEngineKey(e) !== key);
+  setPageSearch(page, event.target.checked ? `Added ${engine.name || engineName(engine)} to the search box.` : `Removed ${engine.name || engineName(engine)} from the search box.`);
+}
+async function onSearchChoiceClick(event){
+  const key = event.target?.getAttribute?.("data-remove-search");
+  if(!key) return;
+  event.preventDefault();
+  const engine = findKnownEngine(key);
+  if(!engine || !confirm(`Remove ${engine.name} from your search engines and this page?`)) return;
+  searchPrefs.custom = searchPrefs.custom.filter(e => searchEngineKey(e) !== key);
+  if(searchPrefs.default) searchPrefs.default = cleanSearch(searchPrefs.default.engines.filter(e => searchEngineKey(e) !== key));
+  try{ await storeSearchPrefs(); }catch(err){ setStatus("Could not save your search engines: " + err.message); }
+  const page = pageSearchEngines().filter(e => searchEngineKey(e) !== key);
+  setPageSearch(page.length ? page : ["google-com"], `Removed ${engine.name}.`);
+}
+async function addSearchEngine(){
+  const name = (prompt("Name of the search engine, as it should appear beside the search box (for example Kagi)") || "").trim();
+  if(!name) return;
+  let url = (prompt("Search address. Search the site for TEST, copy the address from the address bar and paste it here. TEST (or %s) marks where the search words go.") || "").trim();
+  if(!url) return;
+  if(!url.includes("%s")) url = url.replace(/TEST/, "%s");
+  url = cleanSearchUrl(url);
+  if(!url){ alert("That address can't be used. It must start with https:// and contain TEST or %s where the search words go."); return; }
+  const engine = {name:name.slice(0, 40), url};
+  if(!searchPrefs.custom.some(e => e.url === url)) searchPrefs.custom.push(engine);
+  try{ await storeSearchPrefs(); }catch(err){ setStatus("Could not save your search engines: " + err.message); }
+  const page = pageSearchEngines();
+  if(page.some(e => searchEngineKey(e) === searchEngineKey(engine))){ setPageSearch(page, `${engine.name} is already on this page.`); return; }
+  if(page.length >= MAX_SEARCH_ENGINES){ setPageSearch(page, `Saved ${engine.name} to your search engines. This page already offers ${MAX_SEARCH_ENGINES}, so untick one to add it.`); return; }
+  setPageSearch([...page, engine], `Added ${engine.name}. It is saved for your other pages too.`);
+}
+async function saveSearchDefault(){
+  searchPrefs.default = cleanSearch(pageSearchEngines());
+  try{ await storeSearchPrefs(); setStatus(`New pages will start with ${describeSearch(searchPrefs.default)}.`); }
+  catch(err){ setStatus("Could not save the default: " + err.message); }
+  renderSearchSettings();
+}
 
 /*
   Builder UI state
@@ -171,6 +322,7 @@ function renderSettings(){
   document.getElementById("columnsInput").value = String(cleanColumnCount(project.columns));
   document.getElementById("coloursInput").value = cleanColourStyle(project.colours || "primary");
   document.getElementById("showTitleInput").checked = cleanShowTitle(project.showTitle);
+  renderSearchSettings();
   document.getElementById("templateDescription").innerHTML = "Tick <strong>Use</strong> to include a section in your preview and exported start page. Sections are grouped by column in the editor. Use <strong>←</strong>/<strong>→</strong> to move sections between columns and <strong>↑</strong>/<strong>↓</strong> to reorder within the current column. Drag link handles to reorder links or move them between expanded sections.";
 }
 function renderEditor(){
@@ -492,7 +644,7 @@ async function loadSelectedTemplate(saveAfterLoad=true){
   const hadBrowserSave = hasBrowserSave();
   try{
     const template = templateFiles[key] || templateFiles["typical-uk-user"];
-    project = normaliseFriendlyProject(template);
+    project = newPageFromTemplate(template);
     Workspace.detach();
     if(saveAfterLoad) saveToBrowser();
     renderAll();
@@ -779,6 +931,9 @@ function importProjectObject(obj, label, sourceFileName){
     imported.filename = ensureHtmlFilename(project.filename);
   }
   if(Workspace.desktop)imported.filename=project.filename;
+  // Lists carry links only, so keep this page's search box (or the default for new pages).
+  const search = cleanSearch(project.search) || newPageSearch(null);
+  if(search) imported.search = search;
   Workspace.detach(); project = imported;
   saveToBrowser(); renderAll(); setStatus("Imported " + label + (sourceFileName ? ": " + sourceFileName : "") + ".");
 }
@@ -799,6 +954,11 @@ function initialiseEvents(){
   document.getElementById("columnsInput").addEventListener("change", e => { setProjectColumnCount(e.target.value); setStatus(`Layout set to ${project.columns} columns. Sections outside the new range were moved into the last column.`); scheduleRender(); });
   document.getElementById("coloursInput").addEventListener("change", e => { project.colours = cleanColourStyle(e.target.value); setStatus(`Colours set to ${project.colours === "pastel" ? "Pastel" : "Primary"}.`); schedulePreviewRender(); });
   document.getElementById("showTitleInput").addEventListener("change", e => { project.showTitle = e.target.checked; setStatus(project.showTitle ? "Title will be shown beside search." : "Title hidden from search row."); schedulePreviewRender(); });
+  document.getElementById("searchEngineInput").addEventListener("change", onSearchEngineChange);
+  document.getElementById("searchChoices").addEventListener("change", onSearchChoiceInput);
+  document.getElementById("searchChoices").addEventListener("click", event => { onSearchChoiceClick(event).catch(err => setStatus(err.message)); });
+  document.getElementById("addSearchEngineBtn").addEventListener("click", () => { addSearchEngine().catch(err => setStatus(err.message)); });
+  document.getElementById("saveSearchDefaultBtn").addEventListener("click", () => { saveSearchDefault().catch(err => setStatus(err.message)); });
   document.getElementById("sectionList").addEventListener("input", onSectionListInput);
   document.getElementById("sectionList").addEventListener("change", onSectionListInput);
   document.getElementById("sectionList").addEventListener("click", onSectionListClick);
