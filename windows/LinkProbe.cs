@@ -94,18 +94,15 @@ public sealed class LinkProbe {
             // Pin the actual connection to the validated address. Recheck every redirect separately.
             var target=uri.Scheme+"://"+host+uri.PathAndQuery;
             if(target.IndexOfAny(new[]{'"','\\','\r','\n'})>=0)return new Response{error="Skipped"};
-            var args="-q --config - --noproxy \"*\" --proto =http,https --silent --show-error --globoff --output NUL --write-out \"%{http_code}\\n%{redirect_url}\" "+
+            var args="-q --noproxy \"*\" --proto =http,https --silent --show-error --globoff --output NUL --write-out \"%{http_code}\\n%{redirect_url}\" "+
                 "--user-agent StartPageBuilder-LinkCheck/2.2 --max-time "+seconds+" --resolve "+host+":"+uri.Port+":"+addresses[0]+
-                (get?" --range 0-1023 --max-filesize 65536":" --head");
+                (get?" --range 0-1023 --max-filesize 65536":" --head")+" --url \""+target+"\"";
             var info=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"curl.exe"),args){
-                UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true
+                UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true
             };
             using(var process=Process.Start(info)){
                 var output=process.StandardOutput.ReadToEndAsync();
                 var errors=process.StandardError.ReadToEndAsync();
-                var input=System.Text.Encoding.UTF8.GetBytes("url = \""+target+"\"\n");
-                process.StandardInput.BaseStream.Write(input,0,input.Length);
-                process.StandardInput.BaseStream.Close();
                 while(!process.WaitForExit(100)){
                     if(stop.IsCancellationRequested){process.Kill();throw new OperationCanceledException();}
                 }
@@ -117,6 +114,7 @@ public sealed class LinkProbe {
 #else
                 errors.Wait();
 #endif
+                if(exit==2||exit==3)return new Response{error="Check unavailable"};
                 if(exit==28)return new Response{error="Timeout"};
                 if(exit==60||exit==35||exit==51||exit==77)return new Response{error="TLS error"};
                 if(code==0||(exit!=0&&exit!=63))return new Response{error="Connection failed"};

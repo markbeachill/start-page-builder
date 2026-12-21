@@ -80,7 +80,7 @@ const LinkManager=(()=>{
     const unique=[...new Set(urls)].filter(u=>!ignoreKey(u)&&!localOnly.has(u));
     localOnly.clear();
     if(!unique.length){notice="No eligible links selected.";progress();return}
-    if(!scheduled&&!confirm("Check "+unique.length+" addresses? This contacts public websites directly from this PC. Skip any confidential links first. Pages will not be changed."))return;
+    if(!scheduled&&!confirm("Check "+unique.length+" addresses? This contacts public websites directly from this PC. Addresses can appear in local process logs. Exclude confidential links first. Pages will not be changed."))return;
     const run=job={count:0,total:unique.length,stopped:false};
     notice="";progress();
     try{
@@ -274,7 +274,7 @@ const LinkManager=(()=>{
     const retry=tick(panel(main),"Retry timeouts and server errors once",prefs.retry!==false,()=>{});
     const frequency=menu(panel(main),"Automatic checks",[["0","Manual only"],["1","Daily when open"],["7","Weekly when open"],["30","Every 30 days when open"]],String(prefs.days||0),()=>{});
     const seconds=menu(panel(main),"Timeout",[5,10,20,30].map(n=>[String(n),n+" seconds per request"]),String(prefs.seconds||10),()=>{});
-    node(main,"p","Automatic checks cover saved personal pages in this library. They run only while the app is open. Results remain in the library. Back up and protect this folder.");
+    node(main,"p","Automatic checks cover saved personal pages in this library. They run only while the app is open. Exclude confidential links first. Addresses can appear in local process logs. Results remain in the library. Back up and protect this folder.");
     const b=bar(main);
     btn(b,"Save settings",async()=>{
       prefs={...prefs,excluded:exclude.checked,retry:retry.checked,days:Number(frequency.value),seconds:Number(seconds.value)};

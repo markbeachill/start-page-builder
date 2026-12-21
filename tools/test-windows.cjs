@@ -32,6 +32,11 @@
   await click("← My pages");await click("Discard");
   await click("Link Manager");
   if(!get(".lm[open] #lm-results .lm-row"))throw Error("Inventory missing");
+  await click("Replace");fill("#lm-new","https://127.0.0.1/");
+  await click("Test new address");
+  for(let i=0;i<160&&!get("dialog.lm").textContent.includes("Non-public");i++)await pause();
+  if(!get("dialog.lm").textContent.includes("Non-public"))throw Error("Blocked address was not classified: "+get("dialog.lm").textContent.slice(0,300));
+  await click("← Results");
   const original=get(".lm .lm-url").textContent;
   await click("Replace");fill("#lm-new","https://replacement.example/");
   get("dialog[open] .lm-panel input[type=checkbox]").click();
