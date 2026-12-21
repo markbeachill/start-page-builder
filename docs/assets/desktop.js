@@ -127,18 +127,92 @@ const Desktop=(()=>{
     button("JSON",()=>downloadBlob(JSON.stringify(m.data,null,2),m.data.filename.replace(/\.html?$/i,".json"),"application/json"),r,true);
     button("Delete",async()=>{if(await call("trash",identity(m)))await home()},row("Move to Deleted","Published copies are kept."),true);
   }
-  function newPage(){
+  // Template gallery: thumbnails and full previews are drawn from the installed library,
+  // so they work offline and follow library updates. Each one sits in its own shadow root
+  // because the classic page CSS is written for a whole document.
+  const region=code=>/(^|-)uk(-|$)/.test(code)?"UK":/(^|-)us(-|$)/.test(code)?"US":"Universal";
+  const groupName=g=>g.replace(/^[A-Z]:\s*/,"");
+  function templates(){
+    const list=[];
+    for(const group of picker.children)for(const option of group.children){
+      const data=templateFiles[option.value];
+      if(data&&option.value!=="blank")list.push({code:option.value,title:option.text.replace(/\s\((UK|US)\)$/,""),group:groupName(group.label),data});
+    }
+    return list;
+  }
+  function sample(host,data,thumbnail){
+    const state=projectToInternalState(normaliseFriendlyProject(copy(data)));
+    let css=buildClassicMenuCss(state.settings).replace(":root{",":host{display:block;");
+    if(thumbnail)css=css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g,"");
+    const shadow=host.attachShadow({mode:"open"});
+    shadow.innerHTML="<style>"+css+"</style>"+renderClassicMenuBody(state.menu,state.settings,{autofocusSearch:false});
+    if(thumbnail)return;
+    attachClassicMenuBehaviour(shadow,{focusSearch:false});
+    shadow.querySelector("form")?.addEventListener("submit",e=>e.preventDefault());
+  }
+  function badges(parent,t){
+    const b=make("div",parent,"gallery-badges");
+    make("span",b,"",region(t.code));make("span",b,"",cleanColumnCount(t.data.columns)+" columns");
+    make("span",b,"",t.data.sections.length+" sections");
+  }
+  function gallery(query="",category=""){
     const bar=page("New page");
-    button("Blank page",()=>create(templateFiles.blank),bar);
+    box.classList.add("spb-gallery");
+    button("Blank page",()=>create(templateFiles.blank),bar,true);
     button("Import HTML",()=>{box.close();el("importHtmlInput").click()},bar,true);
     button("Import JSON",()=>{box.close();el("importConfigInput").click()},bar,true);
-    const r=row("Start from a template","Choose a starting point, then make it your own.");
-    const choices=picker.cloneNode(true);choices.removeAttribute("id");r.append(choices);button("Use template",()=>create(templateFiles[choices.value]),r);
-    if(items.length){
-      const r=row("Copy a page","The copy starts without publish locations.");
-      const select=make("select",r);items.forEach((m,i)=>select.add(new Option(label(m),i)));
-      button("Copy",()=>duplicate(items[select.value].data),r,true);
+    if(items.length)button("Copy a page",copyPage,bar,true);
+    const all=templates();
+    const filters=make("div",el("records"),"gallery-filters");
+    make("p",filters,"gallery-intro","Choose a template to see it full size, then make it your own.");
+    const search=make("input",filters);search.type="search";search.placeholder="Search templates";search.setAttribute("aria-label","Search templates");
+    const group=make("select",filters);group.setAttribute("aria-label","Category");
+    group.add(new Option("All categories",""));
+    [...new Set(all.map(t=>t.group))].forEach(g=>group.add(new Option(g,g)));
+    search.value=query;group.value=category;
+    const grid=make("div",el("records"),"gallery-grid");
+    const watch=typeof IntersectionObserver==="function"&&new IntersectionObserver(entries=>{
+      for(const e of entries)if(e.isIntersecting){watch.unobserve(e.target);e.target.draw()}
+    },{root:el("records"),rootMargin:"300px"});
+    function draw(){
+      const q=search.value.trim().toLowerCase();
+      grid.replaceChildren();
+      const shown=all.filter(t=>(!group.value||t.group===group.value)&&
+        (t.title+" "+t.group+" "+region(t.code)+" "+(t.data.description||"")).toLowerCase().includes(q));
+      if(!shown.length)make("p",grid,"hint","No templates match. Try another word or category.");
+      let heading="";
+      for(const t of shown){
+        if(!q&&!group.value&&t.group!==heading)make("h3",grid,"gallery-group",heading=t.group);
+        const card=make("article",grid,"gallery-card");
+        const thumb=make("button",card,"gallery-thumb");thumb.type="button";
+        thumb.setAttribute("aria-label","Preview "+t.title+" ("+region(t.code)+")");thumb.onclick=act(()=>show(t));
+        const host=make("div",thumb,"gallery-sample");host.inert=true;
+        host.draw=()=>sample(host,t.data,true);
+        if(watch)watch.observe(host);else host.draw();
+        make("h3",card,"",t.title);badges(card,t);
+        make("p",card,"gallery-note",t.data.description||"").title=t.data.description||"";
+        const actions=make("div",card,"gallery-actions");
+        button("Preview",()=>show(t),actions,true);
+        button("Use this template",()=>create(t.data),actions);
+      }
     }
+    search.oninput=group.onchange=draw;draw();
+    function show(t){
+      const b=page(t.title);
+      box.classList.add("spb-gallery");
+      button("← All templates",()=>gallery(search.value,group.value),b,true);
+      button("Use this template",()=>create(t.data),b);
+      const head=make("div",el("records"),"gallery-filters");
+      badges(head,t);make("p",head,"gallery-intro",t.data.description||"");
+      make("p",head,"hint","Links open in your browser. You can change sections, links, columns and colours after you choose it.");
+      sample(make("div",el("records"),"gallery-full"),t.data,false);
+    }
+  }
+  function copyPage(){
+    const bar=page("Copy a page");
+    button("Back",gallery,bar,true);
+    row("Copy one of your pages","The copy starts without publish locations.");
+    for(const m of items)button("Copy",()=>duplicate(m.data),row(label(m),m.file||""),true);
   }
   async function send(m,keys,op="deploy"){
     if(!keys.length)throw Error("Select an enabled location.");
@@ -240,7 +314,7 @@ const Desktop=(()=>{
     button("Change library",async()=>{if(await call("choose")){location.reload()}},line,true);
     button("Deleted pages",()=>call("deleted"),line,true);
     const tools=make("div",body,"desk-line");
-    button("+ New page",newPage,tools);
+    button("+ New page",()=>gallery(),tools);
     button("Import page",()=>{
       const b=page("Import a page");
       row("Choose a saved page","You can import an exported start page or a JSON configuration. Save it as a new page in this library.");
@@ -256,7 +330,7 @@ const Desktop=(()=>{
     if(!items.length){
       make("h2",list,"","Create your first start page");
       make("p",list,"intro","Start with a blank page, choose a template or import an existing page. Resources are reusable sections, links and themes you can add while editing.");
-      button("Choose a starting point",newPage,list);
+      button("Choose a starting point",()=>gallery(),list);
     }
     const pendingPages=[];
     for(const m of items){
