@@ -26,7 +26,7 @@ async function test(desktop){
   const nodes={},calls=[],document=new Element();
   document.getElementById=k=>nodes[k]??=new Element();
   document.createElement=()=>new Element();document.body=new Element();document.documentElement=new Element();
-  const ctx=vm.createContext({console,document,setInterval:()=>{},structuredClone,crypto,URLSearchParams,Option,
+  const ctx=vm.createContext({console,document,setInterval:()=>{},structuredClone,crypto,URLSearchParams,URL,Option,navigator:{language:"en-US"},
     location:{origin:desktop?"https://start-page.invalid":"https://example.org",search:"?template=workplace"},
     localStorage:{getItem:()=>null,setItem(){}},requestAnimationFrame:fn=>fn(),setTimeout,
     prompt:()=> "Sample.html",confirm:()=>true,alert:m=>{throw Error(m)},addEventListener(){},
@@ -35,7 +35,7 @@ async function test(desktop){
       addEventListener(_,fn){this.receive=fn},
       postMessage(body){
         calls.push(body);
-        this.receive({data:{ticket:body.ticket,value:({library,update:library,version:"2.2.3",release:{version:"2.2.3",latest:"2.2.3"},preferences:{folder:"Sample"},loose:[],list:[],personal:[],targets:{},save:"saved"})[body.op]}});
+        this.receive({data:{ticket:body.ticket,value:({library,update:library,version:"2.3.0",release:{version:"2.3.0",latest:"2.3.0"},preferences:{folder:"Sample"},loose:[],list:[],personal:[],targets:{},save:"saved"})[body.op]}});
       }
     }}});
   ctx.window=ctx;
@@ -85,6 +85,18 @@ async function test(desktop){
     assert.equal(run("project.title"),chosen.data.title);
     assert.equal(run("project.sections.length"),chosen.data.sections.length);
   }
+  // Search engines: UK templates keep google.co.uk, US templates google.com, a saved default
+  // applies to new pages, and a custom engine is kept in the page and the preferences.
+  const search=t=>JSON.parse(run(`JSON.stringify(newPageFromTemplate(templateFiles["${t}"]).search.engines)`));
+  assert.deepEqual(search("typical-uk-user"),["google-uk","wikipedia"]);
+  assert.deepEqual(search("typical-us-consumer"),["google-com","wikipedia"]);
+  run(`setSearchPrefs({custom:[{name:"Kagi",url:"https://kagi.com/search?q=%s"}],default:{engines:["google-com","duckduckgo",{name:"Kagi",url:"https://kagi.com/search?q=%s"}]}})`);
+  assert.deepEqual(search("typical-uk-user"),["google-uk","duckduckgo",{name:"Kagi",url:"https://kagi.com/search?q=%s"}]);
+  assert.deepEqual(search("typical-us-consumer"),["google-com","duckduckgo",{name:"Kagi",url:"https://kagi.com/search?q=%s"}]);
+  const page=run(`exportClassicStandaloneHtml(projectToInternalState(newPageFromTemplate(templateFiles["typical-uk-user"])))`);
+  assert.ok(page.includes('data-spb-url="https://www.google.co.uk/search?q=%s"')&&page.includes("Kagi")&&page.includes("duckduckgo.com"));
+  assert.ok(!page.includes("site:wikipedia.org")||page.includes("Pages made before"));
+  run('setSearchPrefs(null)');
   assert.ok(html.includes('id="workspaceActions"'));
   console.log(desktop?"Desktop":"Web","passed");
 }

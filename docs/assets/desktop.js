@@ -42,8 +42,10 @@ const Desktop=(()=>{
     last=JSON.stringify(project);snapshot=isNew?"":last;
     setStatus(isNew?"New page • save to add to your library":project.filename);indicator();
   }
-  function create(data){
-    edit({id:uid(),version:"",data:copy(data),targets:{}},true);
+  // A page made from a template starts with the user's default search engines;
+  // copies and imports keep the search box they already have.
+  function create(data,fresh=false){
+    edit({id:uid(),version:"",data:fresh?newPageFromTemplate(data):copy(data),targets:{}},true);
   }
   function imported(){create(project)}
   function duplicate(data){
@@ -158,7 +160,7 @@ const Desktop=(()=>{
   function gallery(query="",category=""){
     const bar=page("New page");
     box.classList.add("spb-gallery");
-    button("Blank page",()=>create(templateFiles.blank),bar,true);
+    button("Blank page",()=>create(templateFiles.blank,true),bar,true);
     button("Import HTML",()=>{box.close();el("importHtmlInput").click()},bar,true);
     button("Import JSON",()=>{box.close();el("importConfigInput").click()},bar,true);
     if(items.length)button("Copy a page",copyPage,bar,true);
@@ -193,7 +195,7 @@ const Desktop=(()=>{
         make("p",card,"gallery-note",t.data.description||"").title=t.data.description||"";
         const actions=make("div",card,"gallery-actions");
         button("Preview",()=>show(t),actions,true);
-        button("Use this template",()=>create(t.data),actions);
+        button("Use this template",()=>create(t.data,true),actions);
       }
     }
     search.oninput=group.onchange=draw;draw();
@@ -201,7 +203,7 @@ const Desktop=(()=>{
       const b=page(t.title);
       box.classList.add("spb-gallery");
       button("← All templates",()=>gallery(search.value,group.value),b,true);
-      button("Use this template",()=>create(t.data),b);
+      button("Use this template",()=>create(t.data,true),b);
       const head=make("div",el("records"),"gallery-filters");
       badges(head,t);make("p",head,"gallery-intro",t.data.description||"");
       make("p",head,"hint","Links open in your browser. You can change sections, links, columns and colours after you choose it.");

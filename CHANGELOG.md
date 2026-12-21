@@ -4,6 +4,14 @@ This file contains the stage-by-stage history for Personal Start Page Creator.
 
 The project uses informal stage numbers rather than packaged software releases. Keep the newest stage at the top.
 
+## Windows 2.3.0
+
+- Search engine chooser. The search box now offers a set of engines (Google, Bing, DuckDuckGo, Ecosia, Brave, Startpage, Yahoo, Perplexity, Wikipedia, YouTube and Google Scholar) instead of a fixed Web / Wikipedia pair. Each page picks the main engine and up to six in total.
+- Google follows the template's country: UK templates use google.co.uk and US templates use google.com. Templates without a country use the one that matches the browser language.
+- Add your own search engine with a name and a search address, and use "Use for new pages" to choose the engines new pages start with. The website keeps these in the browser; the Windows app keeps them in its preferences.
+- Saved pages record their engines in the embedded menu config. Pages made earlier keep working unchanged (Google UK with a Wikipedia option).
+- The Wikipedia option now searches Wikipedia directly instead of adding site:wikipedia.org to a Google search.
+
 ## Windows 2.2.3
 
 - The app now has its own icon in Explorer, the Start menu, the taskbar, the title bar and the installer.

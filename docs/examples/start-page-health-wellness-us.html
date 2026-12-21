@@ -40,10 +40,10 @@ body[data-spb-skin="classic"]{margin:0;padding:0;background:#ffffff;color:#33333
 <div class="spb-searchbar-wrapper">
   <div class="spb-searchbar-inner">
     <div class="spb-menu-title">Health &amp; Wellness US Start Page</div>
-    <form class="spb-searchbar-form" method="get" action="https://www.google.co.uk/search">
+    <form class="spb-searchbar-form" method="get" action="https://www.google.com/search">
       <input type="text" name="q" placeholder="Search…" aria-label="Search the web" autofocus>
-      <label><input type="radio" name="searchtype" value="web" checked> Web</label>
-      <label><input type="radio" name="searchtype" value="wiki"> Wikipedia</label>
+      <label><input type="radio" name="searchtype" value="0" data-spb-url="https://www.google.com/search?q=%s" checked> Google</label>
+      <label><input type="radio" name="searchtype" value="1" data-spb-url="https://en.wikipedia.org/w/index.php?search=%s"> Wikipedia</label>
       <button type="submit">Search</button>
     </form>
   </div>
@@ -984,22 +984,41 @@ body[data-spb-skin="classic"]{margin:0;padding:0;background:#ffffff;color:#33333
         }
       ]
     }
-  ]
+  ],
+  "search": {
+    "engines": [
+      "google-com",
+      "wikipedia"
+    ]
+  }
 }
 </script>
 <script>
   (function attachClassicMenuBehaviour(root=document, options = {}){
-  // Search form: submit a normal Google search, or append a Wikipedia site filter.
+  // Search form: send the words to the chosen engine. Each engine URL holds %s
+  // where the encoded words go; with no words, open the engine's home page.
   const form = root.querySelector(".spb-searchbar-form, .searchbar-form");
   if(form){
-    form.addEventListener("submit", function(){
+    form.addEventListener("submit", function(ev){
       const type = form.querySelector('input[name="searchtype"]:checked');
-      const q = form.querySelector('input[name="q"]');
+      const q = form.querySelector('input[type="text"]');
+      const url = (type && type.getAttribute("data-spb-url")) || form.getAttribute("data-spb-url");
+      if(url){
+        ev.preventDefault();
+        const words = q ? q.value.trim() : "";
+        let target;
+        try{ target = words ? url.split("%s").join(encodeURIComponent(words)) : new URL(url.split("%s").join("")).origin + "/"; }
+        catch(err){ return; }
+        if(form.target === "_blank") window.open(target, "_blank", "noopener");
+        else window.location.href = target;
+        return;
+      }
+      // Pages made before the search engine chooser: Web or Wikipedia via Google.
       if(type && type.value === "wiki" && q){ q.value = q.value + " site:wikipedia.org"; }
     });
 
     // Exported pages autofocus the search box. Builder preview disables this.
-    const q = form.querySelector('input[name="q"]');
+    const q = form.querySelector('input[type="text"]');
     if(options.focusSearch !== false && q && q.hasAttribute("autofocus")){
       try{ q.focus(); }catch(err){}
     }

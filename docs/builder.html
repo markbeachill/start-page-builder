@@ -59,6 +59,7 @@
     .builder-settings h1{font-size:16px;margin:0 14px 0 0;align-self:center;white-space:nowrap}
     .field{display:flex;flex-direction:column;gap:3px}.field.full{flex:1 1 320px}label{font-size:11px;font-weight:700;color:#4b5563}
     .field input,.field textarea,.section-title input,.field select,.section-title select,.link-row input,.link-row select{border:1px solid #ccc;border-radius:4px;padding:5px 6px;font:inherit;font-size:12px;background:#fff}
+    .search-field select{max-width:340px}.search-choices{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:12px;margin:4px 0}.search-choices-label{font-size:11px;font-weight:700;color:#4b5563}.search-choice{display:inline-flex;align-items:center;gap:4px;font-weight:400;font-size:12px;color:#333}.search-field .search-choice input{min-width:0;padding:0}.search-field .search-choice{flex-direction:row}.search-remove{border:0;background:none;color:#a00;cursor:pointer;font-size:14px;line-height:1;padding:0 2px}.search-actions{display:flex;flex-wrap:wrap;gap:6px}
     .field textarea{height:48px;min-width:320px;resize:vertical}.field input{min-width:170px}
     .subtle-help{font-size:11px;color:#666;margin:0 0 6px}.editor-actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.section-list{display:flex;flex-direction:column;gap:8px}.editor-column-heading{background:#eef2ff;border:1px solid #c7d2fe;border-radius:6px;padding:7px 9px;font-size:12px;font-weight:800;color:#3730a3;letter-spacing:.02em}.editor-column-empty{border:1px dashed #d1d5db;border-radius:6px;padding:8px 10px;color:#6b7280;background:#fafafa;font-size:12px}
     .section-card{background:#fff;border-radius:4px;border:1px solid #ddd;padding:8px;box-shadow:0 1px 2px rgba(0,0,0,.04)}.section-card.excluded{opacity:.55;background:#f6f6f6}.section-card.section-drag-over{outline:2px dashed #2563eb;outline-offset:2px}.section-card.section-dragging{opacity:.6}
@@ -155,6 +156,16 @@
           </div>
           <div class="field">
             <label class="toggle-line" for="showTitleInput"><input id="showTitleInput" type="checkbox"> Show title</label>
+          </div>
+          <div class="field full search-field">
+            <label for="searchEngineInput">Search box</label>
+            <select id="searchEngineInput" aria-label="Main search engine"></select>
+            <div id="searchChoices" class="search-choices"></div>
+            <div class="search-actions">
+              <button id="addSearchEngineBtn" type="button" class="secondary">+ Add search engine</button>
+              <button id="saveSearchDefaultBtn" type="button" class="secondary">Use for new pages</button>
+            </div>
+            <p id="searchHelp" class="subtle-help"></p>
           </div>
           <div class="field full">
             <label for="descriptionInput">Description / notes</label>
