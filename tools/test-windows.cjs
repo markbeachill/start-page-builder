@@ -30,5 +30,17 @@
   if(!get("#records").textContent.includes("Published"))throw Error(get("#records").textContent);
   await click("Done");await click("More…");await click("Backups");await click("Review in editor");
   await click("← My pages");await click("Discard");
+  await click("Link Manager");
+  if(!get(".lm[open] #lm-results .lm-row"))throw Error("Inventory missing");
+  const original=get(".lm .lm-url").textContent;
+  await click("Replace");fill("#lm-new","https://replacement.example/");
+  get("dialog[open] .lm-panel input[type=checkbox]").click();
+  await click("Apply selected");
+  for(let i=0;i<150&&!get("#lm-results");i++)await pause();
+  if(!get("#lm-results")||!get("#lm-results").textContent.includes("replacement.example"))throw Error("Correction failed");
+  await click("Undo corrections");
+  for(let i=0;i<150&&get(".lm-url")?.textContent!==original;i++)await pause();
+  if(get(".lm-url").textContent!==original)throw Error("Correction undo failed");
+  await click("Close");
   window.testResult="pass";
 })().catch(error=>window.testResult=String(error));

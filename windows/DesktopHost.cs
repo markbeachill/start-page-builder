@@ -151,12 +151,12 @@ partial class StartPage {
         finally{checking=false;}
     }
     static void RunDesktop(string config){
-        using(Window=new Form{Text="Start Page Builder 2.1",Width=1380,Height=900,StartPosition=FormStartPosition.CenterScreen,MinimumSize=new System.Drawing.Size(750,540)})
+        using(Window=new Form{Text="Start Page Builder 2.2",Width=1380,Height=900,StartPosition=FormStartPosition.CenterScreen,MinimumSize=new System.Drawing.Size(750,540)})
         using(View=new WebView2{Dock=DockStyle.Fill}){
             Window.Controls.Add(View);
             Window.Shown+=(s,e)=>Initialise(Path.Combine(config,"WebView2"));
             Window.FormClosing+=CheckClose;
-            try{Application.Run(Window);}finally{Cleanup();}
+            try{Application.Run(Window);}finally{if(scan!=null)scan.Cancel();Cleanup();}
         }
     }
 }

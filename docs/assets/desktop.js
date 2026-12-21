@@ -228,6 +228,7 @@ const Desktop=(()=>{
     root.replaceChildren();
     const head=make("div",root,"desk-top");
     make("strong",head,"","Start Page Builder");
+    button("Link Manager",()=>LinkManager.show(),head,true);
     button("Update resources",()=>update(false),head,true);
     button("Help",help,head,true);
     const body=make("div",root,"desk-body");
@@ -266,6 +267,7 @@ const Desktop=(()=>{
       const info=make("div",r,"desk-title");
       const name=button(label(m),()=>edit(m),info,true);name.title="Edit this page";
       make("small",info,"",(m.file||"Save to create HTML")+" · "+m.updated.replace("T"," ").slice(0,16));
+      LinkManager.badge(info,m);
       const status=!enabled.length?"Not published":needs?"Changes to publish":"Up to date";
       make("span",r,"state "+(needs?"waiting":enabled.length?"ready":""),status);
       button("Edit",()=>edit(m),r);
@@ -275,6 +277,7 @@ const Desktop=(()=>{
       button("More…",()=>more(m),r,true);
       r.ondblclick=e=>{if(e.target===r||e.target.tagName==="SMALL")edit(m)};
     }
+    LinkManager.loaded();
     if(pendingPages.length)button("Publish changes ("+pendingPages.length+")",async()=>{
       if(!confirm("Review changed locations for "+pendingPages.length+" pages?"))return;
       const results=[];
@@ -299,10 +302,12 @@ const Desktop=(()=>{
     row("Resources","Templates, sections, links and colours to reuse. In the editor, choose Resources to add items or save personal favourites.");
     row("Save and publish","Save writes local HTML and editable data. Publish copies HTML only. Select More for settings, backups and export. Use a trusted Git checkout or authenticated GitHub CLI for repository publishing.");
     row("Preview","F5 opens the current edit in your browser. Open uses the saved file. Temporary previews are removed when you close the app.");
+    row("Link Manager","Check public web links, filter results, export reports and correct selected occurrences. Changes to saved pages are backed up and never published automatically. Editor checks include unsaved edits.");
     row("Keyboard","Ctrl+S save · Ctrl+Shift+S save a copy · Ctrl+Z / Ctrl+Y undo / redo · Ctrl+F find · Ctrl+P print preview · Alt+Left return to pages · Esc close");
   }
   function moreEditor(){
     const b=page("Page tools");
+    button("Check links",()=>{box.close();LinkManager.show({id:"editor",data:project})},b);
     button("Page settings",()=>settings(),b);
     button("Save a copy",saveCopy,b,true);
     button("Restore last save",()=>{
@@ -388,7 +393,10 @@ const Desktop=(()=>{
     ({el,act,box,button,page,row,call,browse,uid,update}=api);
     root=make("main",document.body,"desktop-home");
     editor=document.querySelector(".builder-page");editor.hidden=true;
-    prefs=await call("preferences");setup();await home();
+    prefs=await call("preferences");setup();
+    await LinkManager.init({call,persist,home,pages:()=>items,atHome:()=>!current&&!box.open,resources:api.resources,
+      edit:data=>{project=data;renderAll();track();setStatus("Links changed • save when ready")}});
+    await home();
   }
   return {start,track,save,imported,dirty};
 })();
