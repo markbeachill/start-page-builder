@@ -1,7 +1,7 @@
 name: Windows installer
 on:
   push:
-    branches: [main, windows-library-release, windows-2.1, windows-2.2, windows-2.2.1]
+    branches: [main, windows-library-release, windows-2.1, windows-2.2, windows-2.2.2]
     paths: ['tools/test-links.cjs', 'tools/test-windows.cjs', 'tools/test-workspace.js', 'windows/**', 'docs/assets/**', 'docs/builder.html', 'docs/templates/**', 'docs/library.json', '.github/workflows/windows.yml']
   workflow_dispatch:
 permissions:
@@ -30,9 +30,9 @@ jobs:
         run: ./windows/package.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: StartPageBuilder-2.2.1-Windows
+          name: StartPageBuilder-2.2.2-Windows
           path: |
-            build/StartPageBuilder-Setup-2.2.1.exe
+            build/StartPageBuilder-Setup-2.2.2.exe
             build/StartPageBuilder-win-x64.zip
             build/SHA256SUMS.txt
   release:
@@ -44,7 +44,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: StartPageBuilder-2.2.1-Windows
+          name: StartPageBuilder-2.2.2-Windows
       - name: Publish versioned installer and portable ZIP
         env:
           GH_TOKEN: ${{ github.token }}
@@ -53,5 +53,5 @@ jobs:
           set -eu
           sed -i 's/\r$//' SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          if gh release view v2.2.1 >/dev/null 2>&1; then echo "Version already published. Keep existing assets."; exit 0; fi
-          gh release create v2.2.1 --target "$GITHUB_SHA" --title "Start Page Builder 2.2.1" --notes "Windows x64. Download Setup for a per-user installation or the portable ZIP. Unsigned build. Libraries are kept separately under Documents." StartPageBuilder-Setup-*.exe StartPageBuilder-win-x64.zip SHA256SUMS.txt
+          if gh release view v2.2.2 >/dev/null 2>&1; then echo "Version already published. Keep existing assets."; exit 0; fi
+          gh release create v2.2.2 --target "$GITHUB_SHA" --title "Start Page Builder 2.2.2" --notes "Windows x64. Download Setup for a per-user installation or the portable ZIP. Unsigned build. Libraries are kept separately under Documents." StartPageBuilder-Setup-*.exe StartPageBuilder-win-x64.zip SHA256SUMS.txt

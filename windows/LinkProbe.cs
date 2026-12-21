@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 // Shared with the scheduled catalogue check. No listener, cookies, browser profile or proxy credentials.
 public sealed class LinkProbe {
     public sealed class Result {
-        public string url, final, status, checkedAt;
+        public string url, final, status, checkedAt, render, renderError;
         public int code, ms;
         public string[] route;
     }
@@ -33,10 +33,10 @@ public sealed class LinkProbe {
         return list.ToArray();
     }
     public bool Empty{get{return ready.IsEmpty;}}
-    public void Start(string[] urls,int seconds,bool retry){
+    public void Start(string[] urls,int seconds,bool retry,Action<Result,CancellationToken> inspect=null){
         var jobs=new ConcurrentQueue<string>(urls.Distinct(StringComparer.Ordinal));
         total=jobs.Count;
-        var workers=Enumerable.Range(0,Math.Min(total,5)).Select(i=>Task.Run(()=>{
+        var workers=Enumerable.Range(0,Math.Min(total,inspect==null?5:1)).Select(i=>Task.Run(()=>{
             string url;
             while(!stop.IsCancellationRequested&&jobs.TryDequeue(out url)){
                 Result r=Probe(url,seconds);
@@ -44,19 +44,25 @@ public sealed class LinkProbe {
                     if(stop.Token.WaitHandle.WaitOne(800))break;
                     r=Probe(url,seconds);
                 }
+                if(inspect!=null&&!stop.IsCancellationRequested&&r.code>=200&&r.code<300){
+                    var elapsed=Stopwatch.StartNew();
+                    try{inspect(r,stop.Token);}
+                    catch(Exception){r.renderError="Browser check unavailable";}
+                    r.ms+=(int)elapsed.ElapsedMilliseconds;r.checkedAt=DateTime.UtcNow.ToString("o");
+                }
                 if(!stop.IsCancellationRequested)ready.Enqueue(r);
             }
         })).ToArray();
         Task.WhenAll(workers).ContinueWith(t=>{done=true;});
     }
-    static bool Public(IPAddress addr){
+    internal static bool Public(IPAddress addr){
         if(addr.AddressFamily!=AddressFamily.InterNetwork)return false;
         var b=addr.GetAddressBytes();int x=b[0],y=b[1],z=b[2];
         return !(x==0||x==10||x==127||x>=224||x==100&&y>=64&&y<=127||
           x==169&&y==254||x==172&&y>=16&&y<=31||x==192&&(y==168||y==0||y==88&&z==99)||
           x==198&&(y==18||y==19||y==51&&z==100)||x==203&&y==0&&z==113);
     }
-    static string Policy(string raw,out Uri uri){
+    internal static string Policy(string raw,out Uri uri){
         uri=null;
         if(String.IsNullOrWhiteSpace(raw)||raw.Length>4096||raw.Any(Char.IsControl))return "Invalid URL";
         if(!Uri.TryCreate(raw,UriKind.Absolute,out uri))return "Invalid URL";

@@ -4,6 +4,10 @@ This file contains the stage-by-stage history for Personal Start Page Creator.
 
 The project uses informal stage numbers rather than packaged software releases. Keep the newest stage at the top.
 
+## Windows 2.2.2
+
+- Added optional Deep Check for one link or all filtered results, with isolated rendering and review evidence in reports.
+
 ## Windows 2.2.1
 
 - Open saved pages from their titles and web addresses directly from Link Manager.

@@ -32,3 +32,25 @@ assert.ok(r.exportText(list,"csv").includes("'=2+2"));
 assert.ok(!r.exportText(list,"html").includes("<script>bad()"));
 assert.equal(JSON.parse(r.exportText(list,"json"))[0].occurrences,4);
 console.log("Inventory, selected replacements, history and export tests passed");
+
+const target='https://example.org/article';
+function deep(page,old=null,final=target){
+  return r.record(old,{url:target,final,code:200,status:'Working',checkedAt:'2026-12-21',render:JSON.stringify(page)});
+}
+const initial=deep({title:'Grammar Genie',heading:'Grammar Genie'});
+assert.equal(initial.status,'Working');
+const gone=deep({title:'Not Found - Docs',heading:'Page not found'},initial);
+assert.equal(gone.status,'Possible missing page');
+assert.equal(r.group(gone.status),'Review');
+const quick=r.record(gone,{status:'Working',code:200,checkedAt:'2026-12-22'});
+assert.equal(quick.status,gone.status);
+assert.equal(deep({title:'Grammar Genie'},quick).status,'Working');
+assert.equal(deep({title:'Buy a domain'},initial).status,'Title changed');
+assert.equal(deep({title:'Home'},null,'https://example.org/').status,'Homepage redirect');
+assert.equal(deep({password:true}).status,'Possible login');
+assert.equal(deep({message:'This resource has been removed'}).status,'Possible missing page');
+assert.equal(deep({empty:true}).status,'Incomplete check');
+assert.equal(deep({partial:true}).status,'Incomplete check');
+assert.equal(deep({heading:'Access denied'}).status,'Access check');
+for(const format of ['html','csv','json'])assert.match(r.exportText([{...list[0],result:gone}],format),/Page not found/);
+console.log("Deep Check evidence, persistence and exports passed");

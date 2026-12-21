@@ -25,7 +25,9 @@ partial class StartPage {
             if(!File.Exists(Path.Combine(Environment.SystemDirectory,"curl.exe")))throw new Exception("Windows curl.exe is unavailable.");
             var urls=((IEnumerable)m["urls"]).Cast<string>().Distinct(StringComparer.Ordinal).ToArray();
             int seconds=Math.Min(30,Math.Max(3,Convert.ToInt32(m["seconds"])));
-            scan=new LinkProbe();scan.Start(urls,seconds,true.Equals(m["retry"]));
+            Action<LinkProbe.Result,System.Threading.CancellationToken> inspect=null;
+            if(Get(m,"deep")=="True")inspect=(result,token)=>InspectPage(result,seconds,token);
+            scan=new LinkProbe();scan.Start(urls,seconds,true.Equals(m["retry"]),inspect);
             return scan.total;
         }
         if(op=="linksStop"){if(scan!=null)scan.Cancel();return true;}

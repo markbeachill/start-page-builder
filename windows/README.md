@@ -1,6 +1,6 @@
-# Start Page Builder 2.2.1 for Windows
+# Start Page Builder 2.2.2 for Windows
 
-Extract the downloaded build ZIP. Close the previous version before upgrading. Run StartPageBuilder-Setup-2.2.1.exe to upgrade, or extract the inner StartPageBuilder-win-x64.zip into a fresh folder and run StartPageBuilder.exe alongside the bundled DLLs. The installer and portable app are unsigned. Check the package hashes against SHA256SUMS.txt. Requirements are 64-bit Windows 10 or 11, .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. If missing, install the Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/.
+Extract the downloaded build ZIP. Close the previous version before upgrading. Run StartPageBuilder-Setup-2.2.2.exe to upgrade, or extract the inner StartPageBuilder-win-x64.zip into a fresh folder and run StartPageBuilder.exe alongside the bundled DLLs. The installer and portable app are unsigned. Check the package hashes against SHA256SUMS.txt. Requirements are 64-bit Windows 10 or 11, .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. If missing, install the Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/.
 
 The editor and My Start Pages now run in one window. No local web server or launcher is needed. Closing the window ends the app. Existing libraries, backups and settings are retained. The default library is Documents / Start Page Builder. Keep a backup of the complete library including hidden files.
 
@@ -15,6 +15,14 @@ Click a web address in Link Manager to open it directly. Remove lets you choose 
 Choose Link Manager on My Start Pages for the complete saved library, use Check links beneath a page name for a single page, or select More → Check links in the editor to include unsaved changes. Choose pages to limit the scope. Official resources can be inspected without changing the installed templates.
 
 Select Check selected pages to start. Public websites receive requests from your PC. The app uses Windows curl.exe without browser login details and skips local files, IP literals, nonstandard ports, private addresses, and some sensitive URLs. Exclude confidential links before scanning. Do not check links that trigger actions. Direct public IPv4 access is required. DNS errors, access restrictions, certificate errors and timeouts need review and may reflect a network policy. A successful response does not prove the page contains what you expected.
+
+### Deep Check
+
+Choose Details → Deep Check for one address, or Deep Check results for all matches in the current filters. This optional check runs one link at a time. Stop keeps completed results. Scheduled and catalogue checks use the fast method.
+
+Deep Check runs page scripts in a separate InPrivate WebView2 control without the editor bridge. It allows limited same-origin GET requests for scripts, styles and data. External scripts, frames, downloads, permissions and sign-in flows are blocked. Large, slow, non-HTML or complex sites may need manual review. Only check sites you trust. Browser requests can be visible in local process logs.
+
+Review shows possible missing pages, login screens, access checks, homepage redirects and major changes since an earlier successful Deep Check. English error phrases are hints. Check the evidence and open the page before changing it. Titles, headings and findings are stored locally and included in reports. A fast check cannot clear a content warning. Run Deep Check again to reassess it.
 
 Use Details to inspect destinations and check history or open a link manually. Ignore an address for the next run, 30 days, indefinitely or by hostname. Select Replace or Review move to test a proposed address and tick individual occurrences. No changes are applied without approval. Saved corrections create backups and leave published copies untouched, including for automatic publishing. Undo corrections reverses the last group during this session, skipping pages since edited. For older changes use More → Backups. Changes to the current editor are unsaved and use editor Undo.
 

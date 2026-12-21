@@ -21,7 +21,7 @@ $bin = "$build\portable"
 New-Item -ItemType Directory -Force -Path $bin | Out-Null
 Copy-Item "$sdk\lib\net462\Microsoft.Web.WebView2.Core.dll","$sdk\lib\net462\Microsoft.Web.WebView2.WinForms.dll","$sdk\runtimes\win-x64\native\WebView2Loader.dll","windows\README.md" -Destination $bin -Force
 Copy-Item "$sdk\LICENSE.txt" -Destination "$bin\WebView2-LICENSE.txt" -Force
-$compile = @('/nologo','/platform:x64','/optimize+','/resource:build\site.zip,site.zip','/r:System.IO.Compression.dll','/r:System.Web.Extensions.dll','/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:build\portable\Microsoft.Web.WebView2.Core.dll','/r:build\portable\Microsoft.Web.WebView2.WinForms.dll','windows\StartPage.cs','windows\Pages.cs','windows\DesktopHost.cs','windows\Publishing.cs','windows\LinkProbe.cs','windows\Links.cs')
+$compile = @('/nologo','/platform:x64','/optimize+','/resource:build\site.zip,site.zip','/r:System.IO.Compression.dll','/r:System.Web.Extensions.dll','/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:build\portable\Microsoft.Web.WebView2.Core.dll','/r:build\portable\Microsoft.Web.WebView2.WinForms.dll','windows\StartPage.cs','windows\Pages.cs','windows\DesktopHost.cs','windows\Publishing.cs','windows\LinkProbe.cs','windows\Links.cs','windows\DeepCheck.cs')
 & $compiler /target:winexe /out:build\portable\StartPageBuilder.exe @compile
 if ($LASTEXITCODE) { throw 'Compilation failed' }
 $test = Start-Process -FilePath "$bin\StartPageBuilder.exe" -ArgumentList '--test' -Wait -PassThru -WindowStyle Hidden
