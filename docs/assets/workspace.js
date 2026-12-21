@@ -116,6 +116,14 @@ const Workspace = (()=>{
     }
     project=normaliseFriendlyProject(project);refresh();setStatus("Applied "+item.name);
   }
+  async function resourceStatus(){
+    const next=await call("update");
+    return {current:library.revision,next,newer:next.revision!==library.revision};
+  }
+  async function installResources(next){
+    const old=library;
+    try{install(next);await call("install",{data:next})}catch(e){install(old);throw e}
+  }
   async function update(showReview=false){
     const next=await call("update");
     if(next.revision===library.revision)return alert("Resources are up to date.");
@@ -130,7 +138,7 @@ const Workspace = (()=>{
     project.sections.forEach((s,i)=>el("into").add(new Option(s.name,i)));
     button("Save to my resources",keep,bar,true);
     button("Review link changes",review,bar,true);
-    if(desktop)button("Check for updates",()=>update(true),bar);
+    if(desktop)button("Check for updates",()=>Desktop.updates(),bar);
     const items=allRecords();
     function draw(){
       const k=el("kind").value,q=el("filter").value.toLowerCase();
@@ -226,7 +234,7 @@ const Workspace = (()=>{
     initialiseEvents();
     if(!desktop)await loadTemplate(false);
     personal=desktop?await call("personal"):JSON.parse(localStorage.getItem(storage)||"[]");
-    if(desktop)await Desktop.start({el,act,box,button,page,row,call,browse,uid,update,resources:()=>library.items.map(t=>({id:t.code,data:templateFiles[t.code]}))});
+    if(desktop)await Desktop.start({el,act,box,button,page,row,call,browse,uid,update,resourceStatus,installResources,resources:()=>library.items.map(t=>({id:t.code,data:templateFiles[t.code]}))});
   }
     return {start,detach,desktop,exportFile:(content,filename)=>call("export",{content,filename}),track:()=>{if(desktop)Desktop.track()},imported:()=>{if(desktop)Desktop.imported()}};
 })();

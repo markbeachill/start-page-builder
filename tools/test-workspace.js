@@ -31,7 +31,7 @@ async function test(desktop){
       addEventListener(_,fn){this.receive=fn},
       postMessage(body){
         calls.push(body);
-        this.receive({data:{ticket:body.ticket,value:({library,preferences:{folder:"Sample"},loose:[],list:[],personal:[],targets:{},save:"saved"})[body.op]}});
+        this.receive({data:{ticket:body.ticket,value:({library,update:library,version:"2.2.3",release:{version:"2.2.3",latest:"2.2.3"},preferences:{folder:"Sample"},loose:[],list:[],personal:[],targets:{},save:"saved"})[body.op]}});
       }
     }}});
   ctx.window=ctx;
@@ -40,7 +40,8 @@ async function test(desktop){
   const run=s=>vm.runInContext(s,ctx);
   assert.equal(run("Object.keys(templateFiles).length"),45,nodes.status?.textContent);
   if(desktop){
-    assert.equal(calls.at(-1).op,"loose");
+    // Home lists loose pages, then quietly checks for a newer app release.
+    assert.deepEqual(calls.slice(-2).map(c=>c.op),["loose","release"]);
     assert.ok(!nodes.preview?.innerHTML);
     run("project=structuredClone(templateFiles.workplace);Desktop.imported()");
   }
