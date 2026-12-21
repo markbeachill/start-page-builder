@@ -94,7 +94,7 @@ public sealed class LinkProbe {
             // Pin the actual connection to the validated address. Recheck every redirect separately.
             var target=uri.Scheme+"://"+host+uri.PathAndQuery;
             if(target.IndexOfAny(new[]{'"','\\','\r','\n'})>=0)return new Response{error="Skipped"};
-            var args="-q --config - --noproxy \"*\" --proto =http,https --silent --globoff --output NUL --write-out \"%{http_code}\\n%{redirect_url}\" "+
+            var args="-q --config - --noproxy \"*\" --proto =http,https --silent --show-error --globoff --output NUL --write-out \"%{http_code}\\n%{redirect_url}\" "+
                 "--user-agent StartPageBuilder-LinkCheck/2.2 --max-time "+seconds+" --resolve "+host+":"+uri.Port+":"+addresses[0]+
                 (get?" --range 0-1023 --max-filesize 65536":" --head");
             var info=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"curl.exe"),args){
@@ -103,13 +103,20 @@ public sealed class LinkProbe {
             using(var process=Process.Start(info)){
                 var output=process.StandardOutput.ReadToEndAsync();
                 var errors=process.StandardError.ReadToEndAsync();
-                process.StandardInput.WriteLine("url = \""+target+"\"");process.StandardInput.Close();
+                var input=System.Text.Encoding.UTF8.GetBytes("url = \""+target+"\"\n");
+                process.StandardInput.BaseStream.Write(input,0,input.Length);
+                process.StandardInput.BaseStream.Close();
                 while(!process.WaitForExit(100)){
                     if(stop.IsCancellationRequested){process.Kill();throw new OperationCanceledException();}
                 }
                 var lines=output.Result.Split('\n');int code;
                 Int32.TryParse(lines[0].Trim(),out code);
                 int exit=process.ExitCode;
+#if SAMPLE
+                Console.WriteLine("Public sample "+host+" exit "+exit+" response "+code+" "+errors.Result.Trim());
+#else
+                errors.Wait();
+#endif
                 if(exit==28)return new Response{error="Timeout"};
                 if(exit==60||exit==35||exit==51||exit==77)return new Response{error="TLS error"};
                 if(code==0||(exit!=0&&exit!=63))return new Response{error="Connection failed"};
@@ -153,7 +160,12 @@ public sealed class LinkProbe {
             r.status=socket!=null&&socket.SocketErrorCode==SocketError.HostNotFound?"Unresolved":"DNS error";
         }catch(OperationCanceledException){r.status="Stopped";}
         catch(System.ComponentModel.Win32Exception){r.status="Check unavailable";}
-        catch(Exception){r.status="Connection failed";}
+        catch(Exception e){
+#if SAMPLE
+            Console.Error.WriteLine(e);
+#endif
+            r.status=e is IOException?"I/O error":"Connection failed";
+        }
         r.ms=(int)watch.ElapsedMilliseconds;r.route=route.ToArray();r.checkedAt=DateTime.UtcNow.ToString("o");return r;
     }
     public static void Test(){

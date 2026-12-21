@@ -22,7 +22,7 @@ jobs:
         run: node tools/resource-report.cjs ${{ github.event_name == 'push' && 'sample' || 'prepare' }}
       - name: Check public addresses
         run: |
-          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 /out:build\ResourceCheck.exe /r:System.Web.Extensions.dll windows\LinkProbe.cs tools\ResourceCheck.cs
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo ${{ github.event_name == 'push' && '/define:SAMPLE' || '/define:CATALOGUE' }} /target:exe /platform:x64 /out:build\ResourceCheck.exe /r:System.Web.Extensions.dll windows\LinkProbe.cs tools\ResourceCheck.cs
           if ($LASTEXITCODE) { throw "Compiler failed" }
           & ./build/ResourceCheck.exe
       - name: Produce reports
