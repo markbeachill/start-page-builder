@@ -51,10 +51,14 @@ const LinkManager=(()=>{
     options.forEach(([v,t])=>s.add(new Option(t,v)));s.value=value;s.onchange=()=>fn(s.value);return s;
   }
   function bar(parent){return node(parent,"div","","lm-bar")}
-  function address(parent,url){
-    node(parent,"div",url||"(empty address)","lm-url");
-    if(/^https?:\/\//i.test(url)&&!/^https?:\/\/[^/]*@/i.test(url))
-      btn(parent,"Open in browser",()=>window.open(url,"_blank","noopener,noreferrer"));
+  function address(parent,url,compact=false){
+    let target;
+    try{target=new URL(url)}catch{}
+    const web=target&&/^https?:$/.test(target.protocol)&&!target.username&&!target.password;
+    const el=node(parent,web?"a":"div",url||"(empty address)","lm-url");
+    if(!web)return;
+    el.href=target.href;el.target="_blank";el.rel="noopener noreferrer";el.title="Open in browser";
+    if(!compact)btn(parent,"Open in browser",()=>el.click());
   }
   function shell(title,sub=false){
     modal.replaceChildren();
@@ -119,13 +123,16 @@ const LinkManager=(()=>{
     for(const x of shown.slice(0,limit)){
       const r=node(out,"div","","lm-row"),label=node(r,"div");
       node(label,"strong",x.uses[0].label);
-      node(label,"div",x.url,"lm-url");
+      address(label,x.url,true);
       node(label,"small",x.uses.length+" uses • "+x.uses[0].page.data.title+" / "+x.uses[0].section);
       const side=node(r,"div"),res=x.result;
       const tag=node(side,"strong",status(res)+(res?.code?" · "+res.code:""));tag.dataset.group=R.group(res?.status);
       node(side,"small",res?.checkedAt?date(res.checkedAt):"");
       btn(r,"Details",()=>detail(x));
-      if(scope!=="resources")btn(r,res?.status==="Moved"?"Review move":"Replace",()=>replace(x));
+      if(scope!=="resources"){
+        btn(r,res?.status==="Moved"?"Review move":"Replace",()=>replace(x));
+        btn(r,"Remove",()=>remove(x)).classList.add("lm-remove");
+      }
     }
     if(shown.length>limit)btn(out,"Show more",()=>{limit+=60;draw()});
   }
@@ -177,6 +184,7 @@ const LinkManager=(()=>{
     }
     const actions=bar(main);
     if(scope!=="resources")btn(actions,"Replace URL",()=>replace(x),true);
+    if(scope!=="resources")btn(actions,"Remove",()=>remove(x)).classList.add("lm-remove");
     if(ignoreKey(url)||localOnly.has(url))btn(actions,"Stop ignoring",async()=>{
       const k=ignoreKey(url);
       if(k?.startsWith("host:")&&!confirm("Resume checks for the whole domain?"))return;
@@ -222,6 +230,18 @@ const LinkManager=(()=>{
       if(field.value.trim()===url)feedback.textContent=old===cache.get(url)?"Not checked":status(cache.get(url));
     });
     node(main,"p","Choose individual links to update. Labels, colours and layout stay unchanged. Nothing will be published.");
+    occurrences(main,x,candidate);
+  }
+  function remove(x){
+    if(scope==="resources")return;
+    view="remove";
+    const main=shell("Remove resource",true);
+    address(main,x.url);
+    node(main,"p","Choose which links to remove. Other copies, official resources and published files will stay unchanged.");
+    occurrences(main,x,null);
+  }
+  function occurrences(main,x,candidate){
+    const removing=candidate===null;
     const selected=new Set(),checks=[];
     const controls=bar(main);
     btn(controls,"Select all",()=>checks.forEach(c=>{c.checked=true;c.onchange()}));
@@ -229,11 +249,13 @@ const LinkManager=(()=>{
       const line=panel(main);
       checks.push(tick(line,u.page.data.title+" / "+u.section+" / "+u.label+(u.excluded?" • excluded":""),false,on=>on?selected.add(u):selected.delete(u)));
     }
-    btn(controls,"Apply selected",async()=>{
-      const url=candidate();
+    if(removing&&checks.length===1){checks[0].checked=true;checks[0].onchange()}
+    btn(controls,removing?"Remove selected":"Apply selected",async()=>{
+      const url=removing?null:candidate();
       if(!selected.size)throw Error("Select the occurrences you want to change.");
       const affected=[...new Set([...selected].map(u=>u.page))];
-      if(!confirm("Replace "+selected.size+" links on "+affected.length+" pages?\n\n"+x.url+"\n→ "+url+"\n\nNo copies will be published."))return;
+      const summary=(removing?"Remove ":"Replace ")+selected.size+" link(s) on "+affected.length+" page(s)?";
+      if(!confirm(summary+"\n\n"+x.url+(removing?"":"\n→ "+url)+"\n\nNo copies will be published."))return;
       const errors=[];
       const saved=[];
       for(const p of affected){

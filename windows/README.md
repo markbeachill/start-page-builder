@@ -1,12 +1,16 @@
-# Start Page Builder 2.2.0 for Windows
+# Start Page Builder 2.2.1 for Windows
 
-Extract the downloaded build ZIP. Close the previous version before upgrading. Run StartPageBuilder-Setup-2.2.0.exe to upgrade, or extract the inner StartPageBuilder-win-x64.zip into a fresh folder and run StartPageBuilder.exe alongside the bundled DLLs. The installer and portable app are unsigned. Check the package hashes against SHA256SUMS.txt. Requirements are 64-bit Windows 10 or 11, .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. If missing, install the Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/.
+Extract the downloaded build ZIP. Close the previous version before upgrading. Run StartPageBuilder-Setup-2.2.1.exe to upgrade, or extract the inner StartPageBuilder-win-x64.zip into a fresh folder and run StartPageBuilder.exe alongside the bundled DLLs. The installer and portable app are unsigned. Check the package hashes against SHA256SUMS.txt. Requirements are 64-bit Windows 10 or 11, .NET Framework 4.8 and Microsoft Edge WebView2 Runtime. If missing, install the Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/.
 
 The editor and My Start Pages now run in one window. No local web server or launcher is needed. Closing the window ends the app. Existing libraries, backups and settings are retained. The default library is Documents / Start Page Builder. Keep a backup of the complete library including hidden files.
 
 ## Link Manager
 
 Exclude confidential links before checking. Windows runs curl.exe directly and addresses may appear in local process logs.
+
+Click a page title to open the saved HTML in your browser. Use Edit to make changes. Pages without saved HTML open in preview.
+
+Click a web address in Link Manager to open it directly. Remove lets you choose which copies to remove from personal pages. Confirm the selection and use Undo corrections to restore the latest change. In the editor, use Undo before saving. Official templates stay unchanged.
 
 Choose Link Manager on My Start Pages for the complete saved library, use Check links beneath a page name for a single page, or select More → Check links in the editor to include unsaved changes. Choose pages to limit the scope. Official resources can be inspected without changing the installed templates.
 

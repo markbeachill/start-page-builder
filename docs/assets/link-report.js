@@ -58,10 +58,11 @@ const LinkReport=(()=>{
   }
   function update(data,uses,from,to){
     const copy=structuredClone(data);
-    for(const u of uses){
+    for(const u of [...uses].sort((a,b)=>b.li-a.li)){
       const link=copy.sections[u.si]?.links[u.li];
       if(!link||link.url!==from)throw Error("Page changed. Reopen Link Manager.");
-      link.url=to;
+      if(to===null)copy.sections[u.si].links.splice(u.li,1);
+      else link.url=to;
     }
     return copy;
   }

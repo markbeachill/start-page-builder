@@ -1,7 +1,7 @@
 [Setup]
 AppId={{0A747933-721E-488A-A61A-11B557A3D118}
 AppName=Start Page Builder
-AppVersion=2.2.0
+AppVersion=2.2.1
 AppPublisher=Start Page Builder
 AppPublisherURL=https://github.com/markbeachill/start-page-builder
 DefaultDirName={localappdata}\Programs\Start Page Builder
@@ -11,7 +11,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
 DisableDirPage=no
 OutputDir=..\build
-OutputBaseFilename=StartPageBuilder-Setup-2.2.0
+OutputBaseFilename=StartPageBuilder-Setup-2.2.1
 UninstallDisplayIcon={app}\StartPageBuilder.exe
 Compression=lzma2
 SolidCompression=yes

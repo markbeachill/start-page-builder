@@ -46,6 +46,14 @@
   await click("Undo corrections");
   for(let i=0;i<150&&get(".lm-url")?.textContent!==original;i++)await pause();
   if(get(".lm-url").textContent!==original)throw Error("Correction undo failed");
+  if(!get(".lm-row a.lm-url[target='_blank']"))throw Error("Missing browser link");
+  const count=get("#lm-results").querySelectorAll(".lm-row").length;
+  await click("Remove");await click("Select all");await click("Remove selected");
+  for(let i=0;i<150&&!get("#lm-results");i++)await pause();
+  if(!get("#lm-results")||get(".lm-url")?.textContent===original)throw Error("Removal failed");
+  await click("Undo corrections");
+  for(let i=0;i<150&&get(".lm-url")?.textContent!==original;i++)await pause();
+  if(get(".lm-url")?.textContent!==original||get("#lm-results").querySelectorAll(".lm-row").length!==count)throw Error("Removal undo failed");
   await click("Close");
   window.testResult="pass";
 })().catch(error=>window.testResult=String(error));
